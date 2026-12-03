@@ -7,19 +7,21 @@
 ## ファイル構成
 
 ```
-index.html            アプリ本体（スタート → AR案内 → 到着）
-css/style.css         見た目
-js/app.js             動作（カメラ、向きセンサー、矢印、案内の切り替え）
-routes.json           地点とルートのデータ（ここを書き換えてルートを追加）
-qr.html               地点ごとのQRコードを作って印刷するページ
-js/vendor/qrcode.js   QRコード作成ライブラリ（qrcode-generator, MIT License, Kazuhiko Arase）
+index.html     アプリ本体（スタート → AR案内 → 到着）
+style.css      見た目
+app.js         動作（カメラ、向きセンサー、矢印、案内の切り替え）
+routes.json    地点とルートのデータ（ここを書き換えてルートを追加）
+qr.html        地点ごとのQRコードを作って印刷するページ
+qrcode.js      QRコード作成ライブラリ（qrcode-generator, MIT License, Kazuhiko Arase）
 ```
+
+すべてのファイルを同じ場所（リポジトリの一番上）に置きます。フォルダは使いません。
 
 ## 公開のしかた
 
 カメラと向きセンサーは **https のページでしか使えません**。GitHub Pages も Vercel も最初から https なので、そのまま使えます。
 
-**GitHub Pages**：リポジトリを作り、このフォルダの**中身**をアップロード → Settings → Pages → Branch を `main` / `(root)` にして Save。1〜2分で `https://ユーザー名.github.io/リポジトリ名/` に公開されます。
+**GitHub Pages**：リポジトリを作り、このフォルダの中のファイルをすべてアップロード → Settings → Pages → Branch を `main` / `(root)` にして Save。1〜2分で `https://ユーザー名.github.io/リポジトリ名/` に公開されます。
 
 **Vercel**：vercel.com にログインし、「Add New → Project」で上のGitHubリポジトリを選んで Deploy。設定の変更は不要です（Framework Preset は「Other」のままで大丈夫）。
 
