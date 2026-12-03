@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRコード作成（地下街トイレ案内）</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f4f1; color: #1d2430; font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", system-ui, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.4rem; margin: 0 0 6px; }
+  p { line-height: 1.6; margin: 0 0 12px; }
+  .ctrl { display: grid; gap: 8px; background: #fff; border: 1px solid #d8dcd3; border-radius: 12px; padding: 14px; margin-bottom: 18px; }
+  .ctrl label { font-weight: 700; font-size: .9rem; }
+  .ctrl input { font: inherit; padding: 10px 12px; border: 1px solid #c4c9bf; border-radius: 8px; width: 100%; }
+  .ctrl .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 700; padding: 10px 16px; border-radius: 8px; border: 0; background: #1d2430; color: #fff; cursor: pointer; }
+  button.sub { background: #e4e7e0; color: #1d2430; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .tag { background: #fff; border: 2px solid #1d2430; border-radius: 14px; padding: 18px; text-align: center; break-inside: avoid; }
+  .tag .head { font-weight: 800; font-size: 1.05rem; margin-bottom: 4px; }
+  .tag .sub2 { font-size: .85rem; color: #4a5563; margin-bottom: 10px; }
+  .tag svg { width: 200px; height: 200px; display: block; margin: 0 auto 10px; }
+  .tag .cta { font-weight: 800; font-size: 1rem; }
+  .tag .langs { font-size: .75rem; color: #4a5563; margin-top: 4px; }
+  .tag .bearing { font-size: .7rem; color: #8a93a0; margin-top: 8px; }
+  .tag a { font-size: .7rem; color: #4a5563; word-break: break-all; }
+  .err { color: #b3261e; font-weight: 700; }
+  @media print {
+    body { background: #fff; }
+    .ctrl, h1, .intro { display: none; }
+    .wrap { padding: 0; max-width: none; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>QRコード作成</h1>
+  <p class="intro">routes.json に登録した地点ごとに、案内ページを開くQRコードを作ります。公開したURLを入れてから印刷してください。</p>
+  <div class="ctrl">
+    <label for="base">案内ページのURL（公開先の index.html）</label>
+    <input id="base" type="url" spellcheck="false">
+    <div class="row">
+      <button type="button" id="make">QRコードを作り直す</button>
+      <button type="button" class="sub" id="print">印刷する</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="js/vendor/qrcode.js"></script>
+<script>
+(function () {
+  "use strict";
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+  var base = document.getElementById("base"), grid = document.getElementById("grid"), routes = null;
+  base.value = location.href.replace(/qr\.html.*$/, "index.html");
+  function make() {
+    grid.textContent = "";
+    Object.keys(routes).forEach(function (id) {
+      var r = routes[id], url;
+      try { var u = new URL(base.value); u.searchParams.set("start", id); url = u.toString(); }
+      catch (e) { grid.innerHTML = '<p class="err">URLの形が正しくありません。</p>'; return; }
+      var qr = qrcode(0, "M"); qr.addData(url); qr.make();
+      var card = document.createElement("div"); card.className = "tag";
+      var head = document.createElement("div"); head.className = "head"; head.textContent = "トイレへの道案内";
+      var sub = document.createElement("div"); sub.className = "sub2"; sub.textContent = (r.startName || id) + " → " + (r.destinationName || "");
+      var svgBox = document.createElement("div"); svgBox.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+      var cta = document.createElement("div"); cta.className = "cta"; cta.textContent = "スマホのカメラで読み取ってください";
+      var langs = document.createElement("div"); langs.className = "langs"; langs.textContent = "Scan for directions to the toilet";
+      var bearing = document.createElement("div"); bearing.className = "bearing"; bearing.textContent = "地点ID: " + id + " ／ 基準方位: " + (r.initialBearing || 0) + "°";
+      var a = document.createElement("a"); a.href = url; a.textContent = url;
+      [head, sub, svgBox, cta, langs, bearing, a].forEach(function (n) { card.appendChild(n); });
+      grid.appendChild(card);
+    });
+  }
+  fetch("routes.json", { cache: "no-cache" }).then(function (r) { return r.json(); })
+    .then(function (j) { routes = j; make(); })
+    .catch(function () { grid.innerHTML = '<p class="err">routes.json を読み込めませんでした。サーバー経由で開いてください。</p>'; });
+  document.getElementById("make").addEventListener("click", function () { if (routes) make(); });
+  document.getElementById("print").addEventListener("click", function () { window.print(); });
+})();
+</script>
+</body>
+</html>

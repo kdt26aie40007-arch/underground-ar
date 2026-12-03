@@ -1,0 +1,60 @@
+{
+  "santica_a": {
+    "startName": "さんちか 3番街 柱A前",
+    "destinationName": "3番街 北側トイレ",
+    "initialBearing": 0,
+    "steps": [
+      {
+        "step": 1,
+        "instruction": "QRコードに背を向けて直進してください",
+        "distanceText": "約15m",
+        "targetBearing": 180
+      },
+      {
+        "step": 2,
+        "instruction": "突き当たりを右に曲がってください",
+        "distanceText": "約10m",
+        "targetBearing": 270
+      },
+      {
+        "step": 3,
+        "instruction": "右手にトイレの入口があります",
+        "distanceText": "到着",
+        "targetBearing": 0,
+        "isGoal": true
+      }
+    ]
+  },
+  "santica_b": {
+    "startName": "さんちか 5番街 柱B前",
+    "destinationName": "5番街 南側トイレ",
+    "initialBearing": 90,
+    "steps": [
+      {
+        "step": 1,
+        "instruction": "QRコードを左手に見ながら直進してください",
+        "distanceText": "約20m",
+        "targetBearing": 180
+      },
+      {
+        "step": 2,
+        "instruction": "案内板のある角を左に曲がってください",
+        "distanceText": "約8m",
+        "targetBearing": 90
+      },
+      {
+        "step": 3,
+        "instruction": "エスカレーターの横をそのまま進んでください",
+        "distanceText": "約12m",
+        "targetBearing": 90
+      },
+      {
+        "step": 4,
+        "instruction": "左手にトイレの入口があります",
+        "distanceText": "到着",
+        "targetBearing": 0,
+        "isGoal": true
+      }
+    ]
+  }
+}
