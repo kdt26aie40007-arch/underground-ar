@@ -18,7 +18,11 @@
     autoCalibrate: true,   // 開始直後の向きを「QRコードの正面（initialBearing）」とみなして合わせる
     smoothing: 0.22,       // 方位のなめらかさ（0〜1、小さいほどなめらか）
     onCourseDeg: 20,       // この角度以内なら「この方向に進む」と表示
-    simAfterMs: 2500       // この時間センサー値が来なければ、PC用のテスト操作を出す
+    simAfterMs: 2500,      // この時間センサー値が来なければ、PC用のテスト操作を出す
+    stepThreshold: 1.0,    // 歩数計：揺れがこの大きさ（m/s²）を超えたら1歩。数えすぎるなら上げ、数え漏れるなら下げる
+    stepRearm: 0.15,       // 歩数計：揺れがここまで下がったら、次の1歩を数える準備をする
+    minStepMs: 300,        // 歩数計：1歩と1歩の最短の間隔（ミリ秒）
+    nearMeters: 2          // 残りがこの距離（m）になったら「まもなく」と知らせる
   };
 
   var params = new URLSearchParams(location.search);
@@ -111,6 +115,20 @@
     voiceBtnOn: L("音声ガイド：オン（押すとオフ）", "Voice guidance: on (tap to turn off)", "음성 안내: 켜짐 (누르면 끔)", "語音導覽：開啟（點一下關閉）", "语音导览：开启（点一下关闭）"),
     voiceBtnOff: L("音声ガイド：オフ（押すとオン）", "Voice guidance: off (tap to turn on)", "음성 안내: 꺼짐 (누르면 켬)", "語音導覽：關閉（點一下開啟）", "语音导览：关闭（点一下开启）"),
     repeat: L("タップするともう一度読み上げます", "Tap to hear it again", "누르면 다시 들려줘요", "點一下再聽一次", "点一下再听一次"),
+    stride: L("歩幅", "Stride", "보폭", "步幅", "步幅"),
+    strideSub: L("進んだ距離の計算に使います", "Used to estimate how far you’ve walked", "걸은 거리를 계산할 때 써요", "用於估算已走的距離", "用于估算已走的距离"),
+    strideS: L("小さめ", "Short", "작게", "較小", "较小"),
+    strideM: L("ふつう", "Normal", "보통", "一般", "一般"),
+    strideL: L("大きめ", "Long", "크게", "較大", "较大"),
+    walked: L("{w}m 進みました", "{w} m walked", "{w}m 걸었어요", "已走 {w} 公尺", "已走 {w} 米"),
+    togo: L("あと約{r}m", "about {r} m to go", "약 {r}m 남음", "還有約 {r} 公尺", "还有约 {r} 米"),
+    near: L("まもなくです", "Almost there", "거의 다 왔어요", "快到了", "快到了"),
+    reachedT: L("予定の距離を歩きました", "Planned distance reached", "예정 거리를 걸었어요", "已走完預定距離", "已走完预定距离"),
+    noSteps: L("この端末では歩数を数えられないため、進んだ距離は表示できません", "This device can’t count steps, so the distance walked isn’t shown", "이 기기에서는 걸음 수를 셀 수 없어 걸은 거리를 표시할 수 없어요", "此裝置無法計算步數，因此無法顯示已走距離", "此设备无法计算步数，因此无法显示已走距离"),
+    sayNearTurn: L("まもなく次のポイントです", "The next point is coming up.", "곧 다음 지점이에요.", "快到下一個地點了。", "快到下一个地点了。"),
+    sayNearGoal: L("まもなく到着です", "You’re almost there.", "곧 도착해요.", "快到了。", "快到了。"),
+    total: L("合計 約{m}m（{s}歩）", "Total: about {m} m ({s} steps)", "총 약 {m}m ({s}걸음)", "共約 {m} 公尺（{s} 步）", "共约 {m} 米（{s} 步）"),
+    simStep: L("1歩進む（テスト）", "Take a step (test)", "한 걸음 (테스트)", "前進一步（測試）", "前进一步（测试）"),
     vibTestOk: L("ブー…ブブッ と振動しましたか？しない場合はスマホのバイブレーション設定を確認してください", "Did it buzz long, then twice? If not, check your phone’s vibration settings.", "길게 한 번, 짧게 두 번 진동했나요? 아니라면 휴대폰의 진동 설정을 확인해 주세요.", "有感覺到長震一次、再短震兩下嗎？若沒有，請檢查手機的震動設定。", "有感觉到长振一次、再短振两下吗？如果没有，请检查手机的振动设置。"),
     vibTestNo: L("このブラウザでは振動が使えません。Chromeで開き直してください", "Vibration isn’t available in this browser. Open the page in Chrome.", "이 브라우저에서는 진동을 쓸 수 없어요. Chrome으로 다시 열어 주세요.", "此瀏覽器無法使用震動，請改用 Chrome 開啟。", "此浏览器无法使用振动，请改用 Chrome 打开。")
   };
@@ -342,6 +360,7 @@
     off: [90, 80, 90],                    // ブブッ: facing the wrong way
     step: 150,                            // next point
     arrive: [120, 90, 120, 90, 400],      // arrived
+    near: [50, 60, 50, 60, 50],           // ブブブ: the next point is coming up
     test: [250, 300, 90, 80, 90]          // test button: ブー … ブブッ
   };
   function buzz(p) { if (vibOn && canVibrate) { try { navigator.vibrate(p); } catch (e) {} } }
@@ -408,6 +427,78 @@
   });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && canSpeak) synth.cancel(); });
 
+  /* ---------- Distance walked (step counter from the motion sensor) ---------- */
+  // Each step makes the phone bob up and down. We count those peaks and multiply by the stride.
+  var ped = { events: 0, steps: 0, base: 9.81, sm: 0, armed: true, lastStep: 0, stepStart: 0, navStart: 0, near: false, reached: false, shown: "" };
+  var stride = 0.7;
+  (function initStride() {
+    try { var v = parseFloat(localStorage.getItem("ar-stride")); if (v >= 0.4 && v <= 1.2) stride = v; } catch (e) {}
+    var btns = document.querySelectorAll("[data-stride]");
+    function mark() { Array.prototype.forEach.call(btns, function (b) { b.setAttribute("aria-pressed", String(parseFloat(b.getAttribute("data-stride")) === stride)); }); }
+    Array.prototype.forEach.call(btns, function (b) {
+      b.addEventListener("click", function () { stride = parseFloat(b.getAttribute("data-stride")); try { localStorage.setItem("ar-stride", String(stride)); } catch (e) {} mark(); });
+    });
+    mark();
+  })();
+  function onMotion(e) {
+    var a = e.accelerationIncludingGravity;
+    if (!a || a.x == null || a.y == null || a.z == null) return;
+    ped.events++;
+    var m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    ped.base = ped.base * 0.98 + m * 0.02;          // slow average = gravity
+    ped.sm = ped.sm * 0.6 + (m - ped.base) * 0.4;   // smoothed bounce
+    var now = Date.now();
+    if (ped.armed && ped.sm > CONFIG.stepThreshold && now - ped.lastStep > CONFIG.minStepMs) {
+      ped.armed = false; ped.lastStep = now; countStep();
+    } else if (!ped.armed && ped.sm < CONFIG.stepRearm) {
+      ped.armed = true;
+    }
+  }
+  function countStep() { ped.steps++; if (running) updateWalk(); }
+  // Planned length of a step: "distance": 7 if given, else the first number in distanceText ("約7m" → 7).
+  function plannedMeters(s) {
+    if (typeof s.distance === "number") return s.distance;
+    var v = s.distanceText, list = v == null ? [] : (typeof v === "object" ? Object.keys(v).map(function (k) { return v[k]; }) : [v]);
+    for (var i = 0; i < list.length; i++) { var m = String(list[i]).match(/(\d+(?:\.\d+)?)/); if (m) return parseFloat(m[1]); }
+    return null;
+  }
+  function resetWalk() { ped.stepStart = ped.steps; ped.near = false; ped.reached = false; ped.shown = ""; updateWalk(); }
+  function fmt(n) { return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, ""); }
+  function updateWalk() {
+    var box = $("walk"), card = $("card");
+    var s = route && route.steps[stepIdx], plan = s ? plannedMeters(s) : null;
+    if (!running || !s || s.isGoal || plan == null) { box.hidden = true; card.classList.remove("reached"); return; }
+    box.hidden = false;
+    if (!(ped.events > 0 || simMode)) {
+      if (ped.shown !== "none" + lang) {
+        ped.shown = "none" + lang; $("walkFill").style.width = "0";
+        var sp = document.createElement("span"); sp.className = "muted"; sp.textContent = t("noSteps");
+        $("walkText").innerHTML = ""; $("walkText").appendChild(sp);
+      }
+      return;
+    }
+    var walked = (ped.steps - ped.stepStart) * stride, left = plan - walked;
+    var reached = left <= 0, near = !reached && left <= CONFIG.nearMeters && plan > CONFIG.nearMeters + 1;
+    var key = fmt(walked) + "|" + near + "|" + reached + "|" + lang;
+    if (key === ped.shown) return;
+    ped.shown = key;
+    $("walkFill").style.width = Math.min(100, walked / plan * 100).toFixed(1) + "%";
+    box.classList.toggle("near", near); box.classList.toggle("reached", reached);
+    card.classList.toggle("reached", reached);
+    var a = document.createElement("span"); a.textContent = t("walked", { w: fmt(walked) });
+    var b = document.createElement("span"); b.className = "left";
+    b.textContent = reached ? t("reachedT") : near ? t("near") : t("togo", { r: fmt(Math.max(0, left)) });
+    $("walkText").innerHTML = ""; $("walkText").appendChild(a); $("walkText").appendChild(b);
+    if ((near || reached) && !ped.near) {
+      ped.near = true;
+      var nx = route.steps[stepIdx + 1], nextGoal = !!nx && (nx.isGoal || stepIdx + 1 === route.steps.length - 1);
+      say(nextGoal ? t("sayNearGoal") : t("sayNearTurn"), { interrupt: false });
+      buzz(BUZZ.near);
+    }
+    if (reached) ped.reached = true;
+  }
+  $("simStep").addEventListener("click", function () { countStep(); });
+
   /* ---------- Wake lock (keep the screen on while navigating) ---------- */
   function keepAwake() {
     if (!("wakeLock" in navigator)) return;
@@ -428,6 +519,9 @@
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
       orientP = DeviceOrientationEvent.requestPermission().catch(function () { return "denied"; });
     }
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      DeviceMotionEvent.requestPermission().catch(function () {});
+    }
     var camP = startCamera();
     Promise.all([orientP, camP]).then(function (res) {
       btn.disabled = false; btn.textContent = t("start");
@@ -436,16 +530,18 @@
       beginNav();
       // Keep listening even if the permission answer was not "granted": some browsers still send values.
       listenOrientation();
+      window.addEventListener("devicemotion", onMotion, true);
       var denied = res[0] !== "granted";
       clearTimeout(simTimer);
       simTimer = setTimeout(function () {
         if (!gotSensor) enableSim(denied ? t("sensorDenied") : null);
+      updateWalk();
       }, denied ? 800 : CONFIG.simAfterMs);
     });
   });
 
   function beginNav() {
-    stepIdx = 0; running = true;
+    stepIdx = 0; running = true; ped.navStart = ped.steps;
     show("screenNav"); renderStep(false); keepAwake();
     announceStep(false);
     $("debug").hidden = !debug;
@@ -466,6 +562,7 @@
     document.documentElement.style.setProperty("--arrow-top", goal ? "#2FB36B" : "#FF7A3D");
     document.documentElement.style.setProperty("--arrow-side", goal ? "#156B3C" : "#A83F12");
     if (flash) { var c = $("card"); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }
+    resetWalk();
   }
   $("nextBtn").addEventListener("click", function () {
     var s = route.steps[stepIdx];
@@ -490,9 +587,10 @@
       else { state = rel > 0 ? "right" : "left"; badge.className = "badge turn"; badge.textContent = rel > 0 ? t("badgeRight") : t("badgeLeft"); }
       if (a > CONFIG.onCourseDeg && a < CONFIG.onCourseDeg + 12 && cue.state === "ok") state = "ok"; // small wobble near the edge stays "ok"
       directionCue(state, goal);
-      if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°";
+      if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°\nstep " + ped.steps + " (" + ped.events + " ev)\nbob  " + ped.sm.toFixed(2);
     }
     $("tiltHint").hidden = tiltOk || simMode;
+    updateWalk();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -513,7 +611,10 @@
 
   /* ---------- Arrival ---------- */
   function arrive() {
-    running = false; cancelAnimationFrame(rafId); clearTimeout(simTimer);
+    var n = ped.steps - ped.navStart;
+    $("arriveWalk").hidden = !(ped.events > 0 || simMode) || n <= 0;
+    $("arriveWalk").textContent = t("total", { m: fmt(n * stride), s: n });
+    running = false; $("card").classList.remove("reached"); cancelAnimationFrame(rafId); clearTimeout(simTimer);
     stopCamera();
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
     $("arriveDest").textContent = txt(route.destinationName);

@@ -47,6 +47,15 @@
       <button type="button" class="btn-test" id="vibTest" data-i18n="vibTest">振動を試す</button>
     </div>
 
+    <div class="stride-row" id="strideRow">
+      <span class="stride-label"><span data-i18n="stride">歩幅</span><small data-i18n="strideSub">進んだ距離の計算に使います</small></span>
+      <div class="stride" role="group" aria-labelledby="strideRow">
+        <button type="button" data-stride="0.6" data-i18n="strideS">小さめ</button>
+        <button type="button" data-stride="0.7" data-i18n="strideM">ふつう</button>
+        <button type="button" data-stride="0.8" data-i18n="strideL">大きめ</button>
+      </div>
+    </div>
+
     <button type="button" class="btn-primary" id="startBtn" disabled data-i18n="start">案内を開始する</button>
     <p class="fine" data-i18n="fine">カメラの映像はこのスマホの画面に映すだけで、保存や送信はしません。</p>
     <p class="warn" id="insecureWarn" hidden data-i18n="insecure">このページは https で開かないとカメラとセンサーが使えません。</p>
@@ -79,6 +88,10 @@
     </div>
     <button type="button" class="instruction" id="instruction" title="タップするともう一度読み上げます" data-i18n-title="repeat"></button>
     <p class="distance" id="distance"></p>
+    <div class="walk" id="walk" hidden>
+      <div class="walk-bar" aria-hidden="true"><span id="walkFill"></span></div>
+      <p class="walk-text" id="walkText" aria-live="off"></p>
+    </div>
     <div class="card-actions">
       <button type="button" class="btn-ghost" id="prevBtn" data-i18n="back">戻る</button>
       <button type="button" class="btn-next" id="nextBtn">次のポイントへ</button>
@@ -92,6 +105,7 @@
     <div class="sim" id="sim" hidden>
       <label for="simRange"><span data-i18n="simLabel">向きのテスト（センサーがない端末用）：</span><b id="simVal">0°</b></label>
       <input type="range" id="simRange" min="0" max="359" step="1" value="0">
+      <button type="button" class="btn-sim-step" id="simStep" data-i18n="simStep">1歩進む（テスト）</button>
     </div>
     <button type="button" class="btn-reset" id="resetBtn">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -127,6 +141,7 @@
     </div>
     <h1 data-i18n="arrived">到着しました</h1>
     <p class="start-dest" id="arriveDest"></p>
+    <p class="fine" id="arriveWalk" hidden></p>
     <p class="fine" data-i18n="thanks">ご利用ありがとうございました。</p>
     <button type="button" class="btn-primary" id="againBtn" data-i18n="again">もう一度案内する</button>
     <button type="button" class="btn-ghost light" id="homeBtn" data-i18n="home">スタート画面に戻る</button>
