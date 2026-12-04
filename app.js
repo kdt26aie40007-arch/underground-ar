@@ -7,6 +7,7 @@
  *   &debug=1              方位の数値を画面に表示する
  *
  * 音声ガイドはブラウザ標準の読み上げ（Web Speech API）を使う。開始画面のスイッチ、案内中のスピーカーボタンで切り替え。
+ * 振動は Vibration API（Android の Chrome など）。iPhone の Safari では使えないため、スイッチを出さない。
  */
 (function () {
   "use strict";
@@ -167,7 +168,7 @@
   var synth = window.speechSynthesis || null;
   var canSpeak = !!(synth && window.SpeechSynthesisUtterance);
   var voiceOn = false, jaVoice = null;
-  var cue = { state: "", since: 0, last: 0, warned: false, quietUntil: 0 };
+  var cue = { state: "", since: 0, last: 0, warned: false, quietUntil: 0, prev: "", prevHeld: 0, okDone: false, lastOk: 0 };
   function pickVoice() {
     if (!canSpeak) return;
     var vs = (synth.getVoices() || []).filter(function (v) { return /^ja/i.test(v.lang); });
@@ -194,22 +195,54 @@
   }
   function announceStep(interrupt) {
     say(stepSpeech(route.steps[stepIdx]), { interrupt: interrupt });
-    cue = { state: "", since: 0, last: Date.now(), warned: false, quietUntil: Date.now() + 3500 };
+    cue = { state: "", since: Date.now(), last: Date.now(), warned: false, quietUntil: Date.now() + 3500, prev: "", prevHeld: 0, okDone: false, lastOk: cue.lastOk || 0 };
   }
-  // Spoken direction hints: only after the wrong direction has lasted a moment, and not too often.
+  /* ---------- Vibration (Android Chrome; iPhone Safari has no vibration API) ---------- */
+  var canVibrate = typeof navigator.vibrate === "function";
+  var vibOn = false;
+  var BUZZ = {
+    ok: 250,                              // ブー: turned to the right direction
+    off: [90, 80, 90],                    // ブブッ: facing the wrong way
+    step: 150,                            // next point
+    arrive: [120, 90, 120, 90, 400],      // arrived
+    test: [250, 300, 90, 80, 90]          // test button: ブー … ブブッ
+  };
+  function buzz(p) { if (vibOn && canVibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+  (function initVib() {
+    if (!canVibrate) { $("vibRow").hidden = true; return; }
+    var saved = null; try { saved = localStorage.getItem("ar-vib"); } catch (e) {}
+    $("vibStart").checked = saved !== "0";
+  })();
+  $("vibTest").addEventListener("click", function () {
+    var ok = false; try { ok = navigator.vibrate(BUZZ.test); } catch (e) {}
+    toast(ok ? "ブー…ブブッ と振動しましたか？しない場合はスマホのバイブレーション設定を確認してください"
+             : "このブラウザでは振動が使えません。Chromeで開き直してください");
+  });
+
+  // Direction hints by voice and vibration: warn only after the wrong direction has lasted a moment, and not too often.
   function directionCue(state, goal) {
-    if (!voiceOn) return;
+    if (!voiceOn && !vibOn) return;
     var now = Date.now();
-    if (state !== cue.state) { cue.state = state; cue.since = now; return; }
-    if (now < cue.quietUntil) return;
-    var held = now - cue.since;
-    if (state === "ok") {
-      if (cue.warned && held > 700) { say(goal ? "その方向にあります" : "その方向です", { polite: true }); cue.warned = false; cue.last = now; }
+    if (state !== cue.state) {
+      cue.prev = cue.state; cue.prevHeld = now - cue.since;
+      cue.state = state; cue.since = now; cue.okDone = false;
       return;
     }
-    if (held < 1500 || now - cue.last < 5000) return;
+    var held = now - cue.since;
+    if (state === "ok") {
+      if (cue.okDone || held < 400) return;
+      cue.okDone = true;
+      // ブー once when the user turns onto the right direction after facing elsewhere.
+      if (cue.prev && cue.prev !== "ok" && cue.prevHeld > 600 && now - (cue.lastOk || 0) > 2500) { buzz(BUZZ.ok); cue.lastOk = now; }
+      if (cue.warned && now >= cue.quietUntil) { say(goal ? "その方向にあります" : "その方向です", { polite: true }); cue.last = now; }
+      cue.warned = false;
+      return;
+    }
+    if (now < cue.quietUntil || held < 1500 || now - cue.last < 5000) return;
     var words = { right: "右を向いてください", left: "左を向いてください", back: "うしろを向いてください" }[state];
-    if (words) { say(words, { polite: true }); cue.warned = true; cue.last = now; }
+    if (!words) return;
+    say(words, { polite: true }); buzz(BUZZ.off);
+    cue.warned = true; cue.last = now;
   }
   function setVoice(on, speakNow) {
     voiceOn = !!on && canSpeak;
@@ -248,6 +281,8 @@
     var btn = $("startBtn"); btn.disabled = true; btn.textContent = "準備しています…";
     // iOS only allows speech that starts from a tap, so the first words are spoken right here.
     setVoice($("voiceStart").checked, false);
+    vibOn = canVibrate && $("vibStart").checked;
+    try { localStorage.setItem("ar-vib", vibOn ? "1" : "0"); } catch (e) {}
     say("案内を始めます");
     // iOS requires both requests to start inside the tap handler, before any await.
     var orientP = Promise.resolve("granted");
@@ -297,7 +332,7 @@
     var s = route.steps[stepIdx];
     if (s.isGoal || stepIdx === route.steps.length - 1) { arrive(); return; }
     stepIdx++; renderStep(true); announceStep(true);
-    if (navigator.vibrate) navigator.vibrate(30);
+    buzz(BUZZ.step);
   });
   $("prevBtn").addEventListener("click", function () { if (stepIdx > 0) { stepIdx--; renderStep(true); announceStep(true); } });
 
@@ -345,7 +380,7 @@
     $("arriveDest").textContent = route.destinationName || "";
     show("screenArrive");
     say("到着しました。" + (route.destinationName ? route.destinationName + "です。" : "") + "ご利用ありがとうございました", { interrupt: true });
-    if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    buzz(BUZZ.arrive);
   }
   $("againBtn").addEventListener("click", function () {
     // The sensors kept running, so the existing calibration is still valid.

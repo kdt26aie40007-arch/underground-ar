@@ -35,6 +35,15 @@
       <span>音声でも案内する<small>イヤホンを使うと周りを気にせず聞けます</small></span>
     </label>
 
+    <div class="vib-row" id="vibRow">
+      <label class="voice-opt">
+        <input type="checkbox" id="vibStart" checked>
+        <span class="switch" aria-hidden="true"></span>
+        <span>振動で知らせる<small>合えばブー、ずれるとブブッ</small></span>
+      </label>
+      <button type="button" class="btn-test" id="vibTest">振動を試す</button>
+    </div>
+
     <button type="button" class="btn-primary" id="startBtn" disabled>案内を開始する</button>
     <p class="fine">カメラの映像はこのスマホの画面に映すだけで、保存や送信はしません。</p>
     <p class="warn" id="insecureWarn" hidden>このページは https で開かないとカメラとセンサーが使えません。</p>

@@ -58,8 +58,8 @@
     ]
   },
   "school_room": {
-    "startName": "〇〇教室 ドアの前",
-    "destinationName": "〇階 トイレ",
+    "startName": "6C教室 ドアの前",
+    "destinationName": "6階 トイレ",
     "initialBearing": 0,
     "steps": [
       {

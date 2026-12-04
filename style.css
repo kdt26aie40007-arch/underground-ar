@@ -107,6 +107,10 @@ body.nav-on.no-camera { background: radial-gradient(120% 80% at 50% 100%, #3a445
 .voice-opt input:checked + .switch { background: var(--accent); }
 .voice-opt input:checked + .switch::after { transform: translateX(18px); }
 .voice-opt input:focus-visible + .switch { outline: 3px solid var(--warn); outline-offset: 2px; }
+.vib-row { display: flex; gap: 8px; align-items: stretch; }
+.vib-row .voice-opt { flex: 1; }
+.btn-test { flex: none; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font-weight: 700; padding: 0 14px; min-height: 48px; font-size: .9rem; }
+.btn-test:active { transform: translateY(1px); }
 .progress { flex: none; font-size: .85rem; font-weight: 700; color: var(--text); background: rgba(255,255,255,.12); padding: 3px 10px; border-radius: 999px; }
 .instruction { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 10px 0 2px; font-size: 1.35rem; font-weight: 800; line-height: 1.4; cursor: pointer; }
 .distance { margin: 0 0 12px; font-size: 1.05rem; font-weight: 700; color: var(--accent); }
