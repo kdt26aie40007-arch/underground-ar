@@ -65,18 +65,18 @@
       {
         "step": 1,
         "instruction": "ドアから廊下に出てください",
-        "distanceText": "約3m",
+        "distanceText": "約7m",
         "targetBearing": 0
       },
       {
         "step": 2,
-        "instruction": "廊下を右に進んでください",
-        "distanceText": "約20m",
-        "targetBearing": 90
+        "instruction": "廊下を左に進んでください",
+        "distanceText": "約7m",
+        "targetBearing": 270
       },
       {
         "step": 3,
-        "instruction": "左手にトイレの入口があります",
+        "instruction": "右手にトイレの入口があります",
         "distanceText": "到着",
         "targetBearing": 0,
         "isGoal": true
