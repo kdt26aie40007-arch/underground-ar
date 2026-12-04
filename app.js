@@ -5,6 +5,8 @@
  *   ?start=<地点ID>       routes.json のキー（省略時は CONFIG.defaultStart）
  *   &heading=compass      電子コンパス（絶対方位）を使う。省略時はジャイロ（相対方位）＋QR基準の補正
  *   &debug=1              方位の数値を画面に表示する
+ *
+ * 音声ガイドはブラウザ標準の読み上げ（Web Speech API）を使う。開始画面のスイッチ、案内中のスピーカーボタンで切り替え。
  */
 (function () {
   "use strict";
@@ -142,7 +144,7 @@
   function calibrate(bearing, msg) {
     if (rawHeading == null) { toast("向きセンサーの値がまだ届いていません"); return; }
     offset = norm(bearing - rawHeading); calibrated = true;
-    if (msg) toast(msg);
+    if (msg) { toast(msg); say(msg, { interrupt: true }); }
   }
 
   /* ---------- PC test mode (no orientation sensor) ---------- */
@@ -161,6 +163,79 @@
     r.value = String(norm(Number(r.value) + d)); r.oninput();
   });
 
+  /* ---------- Voice guide (Web Speech API, built into the browser) ---------- */
+  var synth = window.speechSynthesis || null;
+  var canSpeak = !!(synth && window.SpeechSynthesisUtterance);
+  var voiceOn = false, jaVoice = null;
+  var cue = { state: "", since: 0, last: 0, warned: false, quietUntil: 0 };
+  function pickVoice() {
+    if (!canSpeak) return;
+    var vs = (synth.getVoices() || []).filter(function (v) { return /^ja/i.test(v.lang); });
+    vs.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
+    jaVoice = vs[0] || null;
+  }
+  if (canSpeak) { pickVoice(); try { synth.addEventListener("voiceschanged", pickVoice); } catch (e) { synth.onvoiceschanged = pickVoice; } }
+  // "約15m" is read as "やく15エム" by some voices, so spell the unit out.
+  function spoken(text) { return String(text || "").replace(/(\d+)\s*m(?![a-z])/gi, "$1メートル"); }
+  function say(text, opts) {
+    opts = opts || {};
+    if (!canSpeak || !voiceOn || !text) return;
+    if (opts.polite && (synth.speaking || synth.pending)) return;
+    if (opts.interrupt !== false) synth.cancel();
+    var u = new SpeechSynthesisUtterance(spoken(text));
+    u.lang = "ja-JP"; if (jaVoice) u.voice = jaVoice;
+    u.rate = 1; u.pitch = 1.05; u.volume = 1;
+    synth.speak(u);
+  }
+  function stepSpeech(s) {
+    var t = s.instruction || "";
+    if (s.distanceText && s.distanceText !== "到着") t += "。" + s.distanceText + "です";
+    return t;
+  }
+  function announceStep(interrupt) {
+    say(stepSpeech(route.steps[stepIdx]), { interrupt: interrupt });
+    cue = { state: "", since: 0, last: Date.now(), warned: false, quietUntil: Date.now() + 3500 };
+  }
+  // Spoken direction hints: only after the wrong direction has lasted a moment, and not too often.
+  function directionCue(state, goal) {
+    if (!voiceOn) return;
+    var now = Date.now();
+    if (state !== cue.state) { cue.state = state; cue.since = now; return; }
+    if (now < cue.quietUntil) return;
+    var held = now - cue.since;
+    if (state === "ok") {
+      if (cue.warned && held > 700) { say(goal ? "その方向にあります" : "その方向です", { polite: true }); cue.warned = false; cue.last = now; }
+      return;
+    }
+    if (held < 1500 || now - cue.last < 5000) return;
+    var words = { right: "右を向いてください", left: "左を向いてください", back: "うしろを向いてください" }[state];
+    if (words) { say(words, { polite: true }); cue.warned = true; cue.last = now; }
+  }
+  function setVoice(on, speakNow) {
+    voiceOn = !!on && canSpeak;
+    try { localStorage.setItem("ar-voice", voiceOn ? "1" : "0"); } catch (e) {}
+    var b = $("voiceBtn");
+    b.setAttribute("aria-pressed", String(voiceOn));
+    b.setAttribute("aria-label", voiceOn ? "音声ガイド：オン（押すとオフ）" : "音声ガイド：オフ（押すとオン）");
+    if (!voiceOn && canSpeak) synth.cancel();
+    if (voiceOn && speakNow) announceStep(true);
+  }
+  (function initVoice() {
+    if (!canSpeak) { $("voiceOpt").hidden = true; $("voiceBtn").hidden = true; return; }
+    var saved = null; try { saved = localStorage.getItem("ar-voice"); } catch (e) {}
+    $("voiceStart").checked = saved !== "0";
+  })();
+  $("voiceBtn").addEventListener("click", function () {
+    setVoice(!voiceOn, true);
+    toast(voiceOn ? "音声ガイドをオンにしました" : "音声ガイドをオフにしました");
+  });
+  $("instruction").addEventListener("click", function () {
+    if (!canSpeak) return;
+    if (!voiceOn) { toast("右上のスピーカーのボタンで、音声ガイドをオンにできます"); return; }
+    announceStep(true);
+  });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && canSpeak) synth.cancel(); });
+
   /* ---------- Wake lock (keep the screen on while navigating) ---------- */
   function keepAwake() {
     if (!("wakeLock" in navigator)) return;
@@ -171,6 +246,9 @@
   /* ---------- Start ---------- */
   $("startBtn").addEventListener("click", function () {
     var btn = $("startBtn"); btn.disabled = true; btn.textContent = "準備しています…";
+    // iOS only allows speech that starts from a tap, so the first words are spoken right here.
+    setVoice($("voiceStart").checked, false);
+    say("案内を始めます");
     // iOS requires both requests to start inside the tap handler, before any await.
     var orientP = Promise.resolve("granted");
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
@@ -195,6 +273,7 @@
   function beginNav() {
     stepIdx = 0; running = true;
     show("screenNav"); renderStep(false); keepAwake();
+    announceStep(false);
     $("debug").hidden = !debug;
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
   }
@@ -217,10 +296,10 @@
   $("nextBtn").addEventListener("click", function () {
     var s = route.steps[stepIdx];
     if (s.isGoal || stepIdx === route.steps.length - 1) { arrive(); return; }
-    stepIdx++; renderStep(true);
+    stepIdx++; renderStep(true); announceStep(true);
     if (navigator.vibrate) navigator.vibrate(30);
   });
-  $("prevBtn").addEventListener("click", function () { if (stepIdx > 0) { stepIdx--; renderStep(true); } });
+  $("prevBtn").addEventListener("click", function () { if (stepIdx > 0) { stepIdx--; renderStep(true); announceStep(true); } });
 
   /* ---------- Render loop ---------- */
   function loop() {
@@ -231,9 +310,12 @@
     } else {
       var rel = diff(s.targetBearing || 0, h), a = Math.abs(rel);
       $("arrow").style.transform = "rotateZ(" + rel.toFixed(1) + "deg)";
-      if (a <= CONFIG.onCourseDeg) { badge.className = "badge ok"; badge.textContent = goal ? "この方向にあります" : "この方向に進んでください"; }
-      else if (a >= 135) { badge.className = "badge back"; badge.textContent = "後ろを向いてください"; }
-      else { badge.className = "badge turn"; badge.textContent = rel > 0 ? "右を向いてください ↻" : "↺ 左を向いてください"; }
+      var state;
+      if (a <= CONFIG.onCourseDeg) { state = "ok"; badge.className = "badge ok"; badge.textContent = goal ? "この方向にあります" : "この方向に進んでください"; }
+      else if (a >= 135) { state = "back"; badge.className = "badge back"; badge.textContent = "後ろを向いてください"; }
+      else { state = rel > 0 ? "right" : "left"; badge.className = "badge turn"; badge.textContent = rel > 0 ? "右を向いてください ↻" : "↺ 左を向いてください"; }
+      if (a > CONFIG.onCourseDeg && a < CONFIG.onCourseDeg + 12 && cue.state === "ok") state = "ok"; // small wobble near the edge stays "ok"
+      directionCue(state, goal);
       if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°";
     }
     $("tiltHint").hidden = tiltOk || simMode;
@@ -262,6 +344,7 @@
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
     $("arriveDest").textContent = route.destinationName || "";
     show("screenArrive");
+    say("到着しました。" + (route.destinationName ? route.destinationName + "です。" : "") + "ご利用ありがとうございました", { interrupt: true });
     if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
   }
   $("againBtn").addEventListener("click", function () {

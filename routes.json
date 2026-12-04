@@ -56,15 +56,31 @@
         "isGoal": true
       }
     ]
+  },
+  "school_room": {
+    "startName": "〇〇教室 ドアの前",
+    "destinationName": "〇階 トイレ",
+    "initialBearing": 0,
+    "steps": [
+      {
+        "step": 1,
+        "instruction": "ドアから廊下に出てください",
+        "distanceText": "約3m",
+        "targetBearing": 0
+      },
+      {
+        "step": 2,
+        "instruction": "廊下を右に進んでください",
+        "distanceText": "約20m",
+        "targetBearing": 90
+      },
+      {
+        "step": 3,
+        "instruction": "左手にトイレの入口があります",
+        "distanceText": "到着",
+        "targetBearing": 0,
+        "isGoal": true
+      }
+    ]
   }
-},
-"school_room": {
-  "startName": "〇〇教室 ドアの前",
-  "destinationName": "〇階 トイレ",
-  "initialBearing": 0,
-  "steps": [
-    { "step": 1, "instruction": "ドアから廊下に出てください", "distanceText": "約3m", "targetBearing": 0 },
-    { "step": 2, "instruction": "廊下を右に進んでください", "distanceText": "約20m", "targetBearing": 90 },
-    { "step": 3, "instruction": "左手にトイレの入口があります", "distanceText": "到着", "targetBearing": 0, "isGoal": true }
-  ]
 }
