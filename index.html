@@ -29,6 +29,12 @@
       <li>曲がり角に着いたら「次のポイントへ」を押して進みます。</li>
     </ol>
 
+    <label class="voice-opt" id="voiceOpt">
+      <input type="checkbox" id="voiceStart" checked>
+      <span class="switch" aria-hidden="true"></span>
+      <span>音声でも案内する<small>イヤホンを使うと周りを気にせず聞けます</small></span>
+    </label>
+
     <button type="button" class="btn-primary" id="startBtn" disabled>案内を開始する</button>
     <p class="fine">カメラの映像はこのスマホの画面に映すだけで、保存や送信はしません。</p>
     <p class="warn" id="insecureWarn" hidden>このページは https で開かないとカメラとセンサーが使えません。</p>
@@ -54,9 +60,12 @@
   <header class="card" id="card">
     <div class="card-top">
       <span class="dest"><span class="wc">WC</span><span id="navDest"></span></span>
-      <span class="progress" id="progress"></span>
+      <span class="card-right">
+        <span class="progress" id="progress"></span>
+        <button type="button" class="btn-voice" id="voiceBtn" aria-pressed="true" aria-label="音声ガイド"><svg class="ic-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ic-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </span>
     </div>
-    <p class="instruction" id="instruction"></p>
+    <button type="button" class="instruction" id="instruction" title="タップするともう一度読み上げます"></button>
     <p class="distance" id="distance"></p>
     <div class="card-actions">
       <button type="button" class="btn-ghost" id="prevBtn">戻る</button>
