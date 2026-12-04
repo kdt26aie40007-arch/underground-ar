@@ -36,11 +36,12 @@ body.nav-on.no-camera { background: radial-gradient(120% 80% at 50% 100%, #3a445
 
 /* Start / arrival / error */
 .start, .arrive, .error {
-  overflow-y: auto; display: flex; align-items: center; justify-content: center;
+  overflow-y: auto; display: flex; align-items: flex-start; justify-content: center;
   padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
   background: radial-gradient(140% 70% at 50% 0%, #243042 0%, var(--bg) 60%);
 }
-.start-inner { width: 100%; max-width: 420px; display: grid; gap: 14px; text-align: center; }
+/* margin:auto centres the content when it fits, and lets it scroll from the top when it doesn't */
+.start-inner { width: 100%; max-width: 420px; display: grid; gap: 14px; text-align: center; margin: auto 0; }
 .logo, .done { display: flex; justify-content: center; margin-bottom: 4px; }
 .start-label { margin: 0; color: var(--muted); font-size: .9rem; }
 .start h1, .arrive h1, .error h1 { margin: 0; font-size: 1.6rem; line-height: 1.35; }
