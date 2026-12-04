@@ -5,6 +5,7 @@
  *   ?start=<地点ID>       routes.json のキー（省略時は CONFIG.defaultStart）
  *   &heading=compass      電子コンパス（絶対方位）を使う。省略時はジャイロ（相対方位）＋QR基準の補正
  *   &debug=1              方位の数値を画面に表示する
+ *   &lang=en              言語を指定する（ja / en / ko / zh-Hant / zh-Hans）。省略時は前回の選択、なければスマホの言語設定
  *
  * 音声ガイドはブラウザ標準の読み上げ（Web Speech API）を使う。開始画面のスイッチ、案内中のスピーカーボタンで切り替え。
  * 振動は Vibration API（Android の Chrome など）。iPhone の Safari では使えないため、スイッチを出さない。
@@ -32,6 +33,136 @@
   var offset = 0, calibrated = false;
   var gotSensor = false, simMode = false, tiltOk = true;
   var stream = null, wakeLock = null, running = false, rafId = 0, simTimer = 0, toastTimer = 0;
+
+  /* ---------- Languages ---------- */
+  // Add a language: add it to LANGS, give every entry in S a translation, and add it to the route texts in routes.json.
+  var LANGS = [
+    { id: "ja", label: "日本語", speech: "ja-JP", unit: "メートル" },
+    { id: "en", label: "English", speech: "en-US", unit: " meters" },
+    { id: "ko", label: "한국어", speech: "ko-KR", unit: "미터" },
+    { id: "zh-Hant", label: "繁體中文", speech: "zh-TW", unit: "公尺" },
+    { id: "zh-Hans", label: "简体中文", speech: "zh-CN", unit: "米" }
+  ];
+  function L(ja, en, ko, zht, zhs) { return { ja: ja, en: en, ko: ko, "zh-Hant": zht, "zh-Hans": zhs }; }
+  var S = {
+    appTitle: L("地下街トイレ案内", "Toilet Guide", "화장실 길 안내", "廁所導航", "厕所导航"),
+    docTitle: L("{dest}への案内", "Directions to {dest}", "{dest} 길 안내", "前往{dest}的導航", "前往{dest}的导航"),
+    lang: L("言語", "Language", "언어", "語言", "语言"),
+    here: L("現在地", "You are here", "현재 위치", "目前位置", "当前位置"),
+    loading: L("読み込み中…", "Loading…", "불러오는 중…", "載入中…", "加载中…"),
+    destLabel: L("目的地", "Destination", "목적지", "目的地", "目的地"),
+    how1: L("この地点のQRコードの方を向いたまま、下のボタンを押してください。", "Face the QR code at this spot and press the button below.", "이 위치의 QR 코드를 바라본 채로 아래 버튼을 눌러 주세요.", "請面向此處的QR碼，按下方的按鈕。", "请面向此处的二维码，按下方的按钮。"),
+    how2: L("カメラと「向き」センサーの使用を許可してください。", "Allow access to the camera and the motion sensors.", "카메라와 방향 센서 사용을 허용해 주세요.", "請允許使用相機與方向感測器。", "请允许使用相机和方向传感器。"),
+    how3: L("曲がり角に着いたら「次のポイントへ」を押して進みます。", "At each corner, press “Next point” to continue.", "모퉁이에 도착하면 ‘다음 지점’을 눌러 계속하세요.", "到達轉角時，按「下一個地點」繼續。", "到达拐角时，按“下一个地点”继续。"),
+    voice: L("音声でも案内する", "Voice guidance", "음성 안내", "語音導覽", "语音导览"),
+    voiceSub: L("イヤホンを使うと周りを気にせず聞けます", "Use earphones so you won’t disturb others", "이어폰을 쓰면 주변을 신경 쓰지 않고 들을 수 있어요", "戴耳機收聽就不會打擾別人", "戴耳机收听就不会打扰别人"),
+    vib: L("振動で知らせる", "Vibration alerts", "진동 알림", "震動提示", "振动提示"),
+    vibSub: L("合えばブー、ずれるとブブッ", "Long buzz when right, double buzz when off", "맞으면 길게, 벗어나면 짧게 두 번", "方向對時長震，偏離時短震兩下", "方向对时长振，偏离时短振两下"),
+    vibTest: L("振動を試す", "Test vibration", "진동 테스트", "測試震動", "测试振动"),
+    start: L("案内を開始する", "Start guidance", "안내 시작", "開始導航", "开始导航"),
+    preparing: L("準備しています…", "Getting ready…", "준비 중…", "準備中…", "准备中…"),
+    fine: L("カメラの映像はこのスマホの画面に映すだけで、保存や送信はしません。", "The camera image is only shown on this screen. It is never saved or sent.", "카메라 영상은 이 화면에만 표시되며 저장하거나 전송하지 않습니다.", "相機畫面只會顯示在這支手機上，不會儲存或傳送。", "相机画面只会显示在这部手机上，不会保存或发送。"),
+    insecure: L("このページは https で開かないとカメラとセンサーが使えません。", "The camera and sensors only work when this page is opened over https.", "이 페이지는 https로 열어야 카메라와 센서를 사용할 수 있어요.", "此頁面需以 https 開啟才能使用相機與感測器。", "此页面需以 https 打开才能使用相机和传感器。"),
+    back: L("戻る", "Back", "이전", "上一步", "上一步"),
+    next: L("次のポイントへ", "Next point", "다음 지점", "下一個地點", "下一个地点"),
+    arrivedBtn: L("到着した", "I’m here", "도착했어요", "已到達", "已到达"),
+    simLabel: L("向きのテスト（センサーがない端末用）：", "Direction test (for devices without sensors): ", "방향 테스트 (센서가 없는 기기용): ", "方向測試（適用於沒有感測器的裝置）：", "方向测试（适用于没有传感器的设备）："),
+    reset: L("向きをリセット", "Reset direction", "방향 재설정", "重設方向", "重置方向"),
+    sheetTitle: L("向きを合わせ直す", "Realign the direction", "방향 다시 맞추기", "重新校準方向", "重新校准方向"),
+    sheetText: L("矢印の向きがずれたときに使います。どちらかの方向を向いてから押してください。", "Use this when the arrow is off. Face one of these directions, then press.", "화살표 방향이 어긋났을 때 사용해요. 한쪽 방향을 바라본 뒤 눌러 주세요.", "箭頭方向偏離時使用。請先面向其中一個方向再按。", "箭头方向偏离时使用。请先面向其中一个方向再按。"),
+    calQr: L("QRコードの方を向いて合わせる", "Face the QR code", "QR 코드를 바라보고 맞추기", "面向QR碼校準", "面向二维码校准"),
+    calQrSub: L("スタート地点のQRコードの正面を向いて押す", "Stand facing the QR code at the start point and press", "출발 지점 QR 코드 정면을 보고 누르기", "面向起點QR碼的正面後按下", "面向起点二维码的正面后按下"),
+    calStep: L("進む通路の方向を向いて合わせる", "Face the way you should walk", "가야 할 통로 방향을 보고 맞추기", "面向要前進的通道校準", "面向要前进的通道校准"),
+    calStepSub: L("今の案内で進むべき通路の先を向いて押す", "Face down the passage this step tells you to take, then press", "지금 안내대로 가야 할 통로 쪽을 보고 누르기", "面向這一步要前進的通道後按下", "面向这一步要前进的通道后按下"),
+    cancel: L("キャンセル", "Cancel", "취소", "取消", "取消"),
+    tilt: L("スマホを立てて、カメラを前に向けてください", "Hold your phone upright with the camera facing forward", "휴대폰을 세워 카메라가 앞을 향하게 해 주세요", "請將手機直立，讓相機朝向前方", "请将手机竖起，让相机朝向前方"),
+    arrived: L("到着しました", "You’ve arrived", "도착했습니다", "已到達", "已到达"),
+    thanks: L("ご利用ありがとうございました。", "Thank you for using this guide.", "이용해 주셔서 감사합니다.", "感謝您的使用。", "感谢您的使用。"),
+    again: L("もう一度案内する", "Guide me again", "다시 안내하기", "再次導航", "再次导航"),
+    home: L("スタート画面に戻る", "Back to start", "시작 화면으로", "返回開始畫面", "返回开始画面"),
+    errTitle: L("案内を始められません", "Can’t start guidance", "안내를 시작할 수 없어요", "無法開始導航", "无法开始导航"),
+    errNoRoute: L("地点「{id}」の案内データが見つかりません。QRコードのURLか routes.json を確認してください。", "No route data for “{id}”. Check the QR code’s URL or routes.json.", "‘{id}’ 지점의 안내 데이터를 찾을 수 없어요. QR 코드의 URL이나 routes.json을 확인해 주세요.", "找不到地點「{id}」的導航資料。請確認QR碼的網址或 routes.json。", "找不到地点“{id}”的导航数据。请确认二维码的网址或 routes.json。"),
+    errLoad: L("案内データ（routes.json）を読み込めませんでした。通信状態を確認してページを再読み込みしてください。ファイルを直接ダブルクリックして開いた場合は、サーバー経由で開いてください。", "Couldn’t load the route data (routes.json). Check your connection and reload the page. If you opened the file directly, open it through a web server.", "안내 데이터(routes.json)를 불러오지 못했어요. 연결 상태를 확인하고 페이지를 새로고침해 주세요. 파일을 직접 열었다면 서버를 통해 열어 주세요.", "無法載入導航資料（routes.json）。請確認網路連線後重新整理頁面。若是直接開啟檔案，請改由伺服器開啟。", "无法加载导航数据（routes.json）。请确认网络连接后刷新页面。如果是直接打开文件，请改由服务器打开。"),
+    rotate: L("スマホを縦向きにしてください", "Please hold your phone upright", "휴대폰을 세로로 돌려 주세요", "請將手機轉為直向", "请将手机转为竖屏"),
+    reading: L("向きを読み取っています…", "Reading direction…", "방향을 읽는 중…", "正在讀取方向…", "正在读取方向…"),
+    badgeOk: L("この方向に進んでください", "Go this way", "이 방향으로 가세요", "請往這個方向前進", "请往这个方向前进"),
+    badgeOkGoal: L("この方向にあります", "It’s this way", "이 방향에 있어요", "就在這個方向", "就在这个方向"),
+    badgeBack: L("後ろを向いてください", "Turn around", "뒤로 돌아 주세요", "請向後轉", "请向后转"),
+    badgeRight: L("右を向いてください ↻", "Turn right ↻", "오른쪽으로 돌아 주세요 ↻", "請向右轉 ↻", "请向右转 ↻"),
+    badgeLeft: L("↺ 左を向いてください", "↺ Turn left", "↺ 왼쪽으로 돌아 주세요", "↺ 請向左轉", "↺ 请向左转"),
+    sayStart: L("案内を始めます", "Starting guidance.", "안내를 시작합니다.", "開始導航。", "开始导航。"),
+    sayStep: L("{ins}。{dist}です", "{ins} {dist}.", "{ins} {dist}.", "{ins}{dist}。", "{ins}{dist}。"),
+    sayRight: L("右を向いてください", "Turn right.", "오른쪽으로 돌아 주세요.", "請向右轉。", "请向右转。"),
+    sayLeft: L("左を向いてください", "Turn left.", "왼쪽으로 돌아 주세요.", "請向左轉。", "请向左转。"),
+    sayBack: L("うしろを向いてください", "Turn around.", "뒤로 돌아 주세요.", "請向後轉。", "请向后转。"),
+    sayOk: L("その方向です", "That’s the way.", "그 방향이에요.", "就是這個方向。", "就是这个方向。"),
+    sayOkGoal: L("その方向にあります", "It’s in that direction.", "그 방향에 있어요.", "就在那個方向。", "就在那个方向。"),
+    sayArrive: L("到着しました。{dest}です。ご利用ありがとうございました", "You’ve arrived at {dest}. Thank you for using this guide.", "{dest}에 도착했습니다. 이용해 주셔서 감사합니다.", "已到達{dest}。感謝您的使用。", "已到达{dest}。感谢您的使用。"),
+    camOff: L("カメラが使えないため、矢印だけで案内します", "The camera isn’t available, so you’ll be guided by the arrow only", "카메라를 쓸 수 없어 화살표로만 안내해요", "無法使用相機，僅以箭頭導航", "无法使用相机，仅以箭头导航"),
+    sensorDenied: L("向きセンサーが許可されませんでした。ブラウザを開き直して、もう一度お試しください", "Motion sensor access wasn’t allowed. Reopen the browser and try again.", "방향 센서가 허용되지 않았어요. 브라우저를 다시 열고 시도해 주세요.", "未允許使用方向感測器。請重新開啟瀏覽器後再試一次。", "未允许使用方向传感器。请重新打开浏览器后再试一次。"),
+    simOn: L("向きセンサーがないため、テスト用の操作を表示しました", "No motion sensor found, so a test control is shown", "방향 센서가 없어 테스트용 조작을 표시했어요", "找不到方向感測器，已顯示測試用控制項", "找不到方向传感器，已显示测试用控件"),
+    noSensorYet: L("向きセンサーの値がまだ届いていません", "No direction reading yet", "아직 방향 값을 받지 못했어요", "尚未取得方向數值", "尚未获取方向数值"),
+    calQrDone: L("QRコードの方向に合わせました", "Aligned to the QR code", "QR 코드 방향으로 맞췄어요", "已依QR碼方向校準", "已按二维码方向校准"),
+    calStepDone: L("進む通路の方向に合わせました", "Aligned to the passage ahead", "가야 할 통로 방향으로 맞췄어요", "已依前進通道方向校準", "已按前进通道方向校准"),
+    simNoCal: L("テスト用の操作では補正は不要です", "No realignment is needed in test mode", "테스트 모드에서는 보정이 필요 없어요", "測試模式不需要校準", "测试模式不需要校准"),
+    voiceOnT: L("音声ガイドをオンにしました", "Voice guidance on", "음성 안내를 켰어요", "已開啟語音導覽", "已开启语音导览"),
+    voiceOffT: L("音声ガイドをオフにしました", "Voice guidance off", "음성 안내를 껐어요", "已關閉語音導覽", "已关闭语音导览"),
+    voiceHint: L("右上のスピーカーのボタンで、音声ガイドをオンにできます", "Tap the speaker button at the top right to turn on voice guidance", "오른쪽 위 스피커 버튼으로 음성 안내를 켤 수 있어요", "點右上角的喇叭按鈕即可開啟語音導覽", "点右上角的喇叭按钮即可开启语音导览"),
+    voiceBtnOn: L("音声ガイド：オン（押すとオフ）", "Voice guidance: on (tap to turn off)", "음성 안내: 켜짐 (누르면 끔)", "語音導覽：開啟（點一下關閉）", "语音导览：开启（点一下关闭）"),
+    voiceBtnOff: L("音声ガイド：オフ（押すとオン）", "Voice guidance: off (tap to turn on)", "음성 안내: 꺼짐 (누르면 켬)", "語音導覽：關閉（點一下開啟）", "语音导览：关闭（点一下开启）"),
+    repeat: L("タップするともう一度読み上げます", "Tap to hear it again", "누르면 다시 들려줘요", "點一下再聽一次", "点一下再听一次"),
+    vibTestOk: L("ブー…ブブッ と振動しましたか？しない場合はスマホのバイブレーション設定を確認してください", "Did it buzz long, then twice? If not, check your phone’s vibration settings.", "길게 한 번, 짧게 두 번 진동했나요? 아니라면 휴대폰의 진동 설정을 확인해 주세요.", "有感覺到長震一次、再短震兩下嗎？若沒有，請檢查手機的震動設定。", "有感觉到长振一次、再短振两下吗？如果没有，请检查手机的振动设置。"),
+    vibTestNo: L("このブラウザでは振動が使えません。Chromeで開き直してください", "Vibration isn’t available in this browser. Open the page in Chrome.", "이 브라우저에서는 진동을 쓸 수 없어요. Chrome으로 다시 열어 주세요.", "此瀏覽器無法使用震動，請改用 Chrome 開啟。", "此浏览器无法使用振动，请改用 Chrome 打开。")
+  };
+
+  function langById(id) { for (var i = 0; i < LANGS.length; i++) if (LANGS[i].id === id) return LANGS[i]; return null; }
+  function detectLang() {
+    var q = params.get("lang"); if (q && langById(q)) return q;
+    try { var s = localStorage.getItem("ar-lang"); if (s && langById(s)) return s; } catch (e) {}
+    var list = navigator.languages || [navigator.language || "ja"];
+    for (var i = 0; i < list.length; i++) {
+      var l = String(list[i]).toLowerCase();
+      if (l.indexOf("ja") === 0) return "ja";
+      if (l.indexOf("ko") === 0) return "ko";
+      if (/^zh-(tw|hk|mo|hant)/.test(l)) return "zh-Hant";
+      if (l.indexOf("zh") === 0) return "zh-Hans";
+      if (l.indexOf("en") === 0) return "en";
+    }
+    return "en";
+  }
+  var lang = detectLang();
+  function t(key, vars) {
+    var e = S[key], s = e ? (e[lang] || e.ja) : key;
+    if (vars) for (var k in vars) s = s.split("{" + k + "}").join(vars[k]);
+    return s;
+  }
+  // Text in routes.json: either one string (used for every language) or { "ja": …, "en": …, … }.
+  function txt(v) {
+    if (v == null) return "";
+    if (typeof v !== "object") return String(v);
+    return v[lang] || v.en || v.ja || v[Object.keys(v)[0]] || "";
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-title]"), function (el) { el.title = t(el.getAttribute("data-i18n-title")); });
+    document.title = route && route.destinationName ? t("docTitle", { dest: txt(route.destinationName) }) : t("appTitle");
+    if (route) {
+      $("startName").textContent = txt(route.startName) || startId;
+      $("destName").textContent = txt(route.destinationName);
+      $("navDest").textContent = txt(route.destinationName);
+    }
+  }
+  (function initLangPicker() {
+    var sel = $("langSel");
+    LANGS.forEach(function (l) { var o = document.createElement("option"); o.value = l.id; o.textContent = l.label; o.lang = l.id; sel.appendChild(o); });
+    sel.value = lang;
+    sel.addEventListener("change", function () {
+      lang = sel.value;
+      try { localStorage.setItem("ar-lang", lang); } catch (e) {}
+      applyLang();
+    });
+  })();
 
   /* ---------- Helpers ---------- */
   function norm(a) { return ((a % 360) + 360) % 360; }
@@ -70,17 +201,14 @@
       .then(function (all) {
         route = all[startId];
         if (!route || !Array.isArray(route.steps) || !route.steps.length) {
-          fail("地点「" + startId + "」の案内データが見つかりません。QRコードのURLか routes.json を確認してください。");
+          fail(t("errNoRoute", { id: startId }));
           return;
         }
-        $("startName").textContent = route.startName || startId;
-        $("destName").textContent = route.destinationName || "";
-        $("navDest").textContent = route.destinationName || "";
-        document.title = (route.destinationName || "トイレ") + "への案内";
+        applyLang();
         $("startBtn").disabled = false;
       })
       .catch(function () {
-        fail("案内データ（routes.json）を読み込めませんでした。通信状態を確認してページを再読み込みしてください。ファイルを直接ダブルクリックして開いた場合は、サーバー経由で開いてください。");
+        fail(t("errLoad"));
       });
   }
 
@@ -143,7 +271,7 @@
     if (headingMode === "compass") window.addEventListener("deviceorientationabsolute", onOrientation, true);
   }
   function calibrate(bearing, msg) {
-    if (rawHeading == null) { toast("向きセンサーの値がまだ届いていません"); return; }
+    if (rawHeading == null) { toast(t("noSensorYet")); return; }
     offset = norm(bearing - rawHeading); calibrated = true;
     if (msg) { toast(msg); say(msg, { interrupt: true }); }
   }
@@ -155,7 +283,7 @@
     var r = $("simRange"); r.value = String(Math.round(route.initialBearing || 0));
     var apply = function () { rawHeading = Number(r.value); offset = 0; calibrated = true; tiltOk = true; $("simVal").textContent = r.value + "°"; };
     r.oninput = apply; apply();
-    toast(reason || "向きセンサーがないため、テスト用の操作を表示しました");
+    toast(reason || t("simOn"));
   }
   document.addEventListener("keydown", function (e) {
     if (!simMode || $("screenNav").hidden) return;
@@ -167,31 +295,40 @@
   /* ---------- Voice guide (Web Speech API, built into the browser) ---------- */
   var synth = window.speechSynthesis || null;
   var canSpeak = !!(synth && window.SpeechSynthesisUtterance);
-  var voiceOn = false, jaVoice = null;
+  var voiceOn = false, voices = [];
   var cue = { state: "", since: 0, last: 0, warned: false, quietUntil: 0, prev: "", prevHeld: 0, okDone: false, lastOk: 0 };
-  function pickVoice() {
-    if (!canSpeak) return;
-    var vs = (synth.getVoices() || []).filter(function (v) { return /^ja/i.test(v.lang); });
-    vs.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
-    jaVoice = vs[0] || null;
+  function loadVoices() { if (canSpeak) voices = synth.getVoices() || []; }
+  if (canSpeak) { loadVoices(); try { synth.addEventListener("voiceschanged", loadVoices); } catch (e) { synth.onvoiceschanged = loadVoices; } }
+  // A voice for the chosen language; Chinese is matched by region (TW/HK = traditional, CN = simplified).
+  function voiceFor(code) {
+    var want = code.toLowerCase().replace("_", "-"), base = want.split("-")[0];
+    var exact = [], near = [];
+    voices.forEach(function (v) {
+      var l = String(v.lang).toLowerCase().replace("_", "-");
+      if (l === want) exact.push(v);
+      else if (base === "zh" ? (want === "zh-tw" ? /^zh-(tw|hk|hant)/.test(l) : /^zh-(cn|hans)|^cmn/.test(l)) : l.split("-")[0] === base) near.push(v);
+    });
+    var pool = exact.length ? exact : near;
+    pool.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
+    return pool[0] || null;
   }
-  if (canSpeak) { pickVoice(); try { synth.addEventListener("voiceschanged", pickVoice); } catch (e) { synth.onvoiceschanged = pickVoice; } }
-  // "約15m" is read as "やく15エム" by some voices, so spell the unit out.
-  function spoken(text) { return String(text || "").replace(/(\d+)\s*m(?![a-z])/gi, "$1メートル"); }
+  // "約15m" is read as "やく15エム" by some voices, so spell the unit out in the chosen language.
+  function spoken(text) { var u = langById(lang).unit; return String(text || "").replace(/(\d+)\s*m(?![a-z])/gi, "$1" + u); }
   function say(text, opts) {
     opts = opts || {};
     if (!canSpeak || !voiceOn || !text) return;
     if (opts.polite && (synth.speaking || synth.pending)) return;
     if (opts.interrupt !== false) synth.cancel();
     var u = new SpeechSynthesisUtterance(spoken(text));
-    u.lang = "ja-JP"; if (jaVoice) u.voice = jaVoice;
+    var code = langById(lang).speech, v = voiceFor(code);
+    u.lang = code; if (v) u.voice = v;
     u.rate = 1; u.pitch = 1.05; u.volume = 1;
     synth.speak(u);
   }
   function stepSpeech(s) {
-    var t = s.instruction || "";
-    if (s.distanceText && s.distanceText !== "到着") t += "。" + s.distanceText + "です";
-    return t;
+    var ins = txt(s.instruction), dist = txt(s.distanceText);
+    if (!dist || s.isGoal) return ins;
+    return t("sayStep", { ins: ins, dist: dist });
   }
   function announceStep(interrupt) {
     say(stepSpeech(route.steps[stepIdx]), { interrupt: interrupt });
@@ -215,8 +352,7 @@
   })();
   $("vibTest").addEventListener("click", function () {
     var ok = false; try { ok = navigator.vibrate(BUZZ.test); } catch (e) {}
-    toast(ok ? "ブー…ブブッ と振動しましたか？しない場合はスマホのバイブレーション設定を確認してください"
-             : "このブラウザでは振動が使えません。Chromeで開き直してください");
+    toast(ok ? t("vibTestOk") : t("vibTestNo"));
   });
 
   // Direction hints by voice and vibration: warn only after the wrong direction has lasted a moment, and not too often.
@@ -237,12 +373,12 @@
       // (measured from when the user first turned away, so passing through left/right while turning around still counts)
       if (cue.offSince && now - cue.offSince > 600 && now - (cue.lastOk || 0) > 2500) { buzz(BUZZ.ok); cue.lastOk = now; }
       cue.offSince = 0;
-      if (cue.warned && now >= cue.quietUntil) { say(goal ? "その方向にあります" : "その方向です", { polite: true }); cue.last = now; }
+      if (cue.warned && now >= cue.quietUntil) { say(goal ? t("sayOkGoal") : t("sayOk"), { polite: true }); cue.last = now; }
       cue.warned = false;
       return;
     }
     if (now < cue.quietUntil || held < 1500 || now - cue.last < 5000) return;
-    var words = { right: "右を向いてください", left: "左を向いてください", back: "うしろを向いてください" }[state];
+    var words = { right: t("sayRight"), left: t("sayLeft"), back: t("sayBack") }[state];
     if (!words) return;
     say(words, { polite: true }); buzz(BUZZ.off);
     cue.warned = true; cue.last = now;
@@ -252,7 +388,7 @@
     try { localStorage.setItem("ar-voice", voiceOn ? "1" : "0"); } catch (e) {}
     var b = $("voiceBtn");
     b.setAttribute("aria-pressed", String(voiceOn));
-    b.setAttribute("aria-label", voiceOn ? "音声ガイド：オン（押すとオフ）" : "音声ガイド：オフ（押すとオン）");
+    b.setAttribute("aria-label", voiceOn ? t("voiceBtnOn") : t("voiceBtnOff"));
     if (!voiceOn && canSpeak) synth.cancel();
     if (voiceOn && speakNow) announceStep(true);
   }
@@ -263,11 +399,11 @@
   })();
   $("voiceBtn").addEventListener("click", function () {
     setVoice(!voiceOn, true);
-    toast(voiceOn ? "音声ガイドをオンにしました" : "音声ガイドをオフにしました");
+    toast(voiceOn ? t("voiceOnT") : t("voiceOffT"));
   });
   $("instruction").addEventListener("click", function () {
     if (!canSpeak) return;
-    if (!voiceOn) { toast("右上のスピーカーのボタンで、音声ガイドをオンにできます"); return; }
+    if (!voiceOn) { toast(t("voiceHint")); return; }
     announceStep(true);
   });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && canSpeak) synth.cancel(); });
@@ -281,12 +417,12 @@
 
   /* ---------- Start ---------- */
   $("startBtn").addEventListener("click", function () {
-    var btn = $("startBtn"); btn.disabled = true; btn.textContent = "準備しています…";
+    var btn = $("startBtn"); btn.disabled = true; btn.textContent = t("preparing");
     // iOS only allows speech that starts from a tap, so the first words are spoken right here.
     setVoice($("voiceStart").checked, false);
     vibOn = canVibrate && $("vibStart").checked;
     try { localStorage.setItem("ar-vib", vibOn ? "1" : "0"); } catch (e) {}
-    say("案内を始めます");
+    say(t("sayStart"));
     // iOS requires both requests to start inside the tap handler, before any await.
     var orientP = Promise.resolve("granted");
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
@@ -294,16 +430,16 @@
     }
     var camP = startCamera();
     Promise.all([orientP, camP]).then(function (res) {
-      btn.disabled = false; btn.textContent = "案内を開始する";
+      btn.disabled = false; btn.textContent = t("start");
       document.body.classList.toggle("no-camera", !res[1]);
-      if (!res[1]) toast("カメラが使えないため、矢印だけで案内します");
+      if (!res[1]) toast(t("camOff"));
       beginNav();
       // Keep listening even if the permission answer was not "granted": some browsers still send values.
       listenOrientation();
       var denied = res[0] !== "granted";
       clearTimeout(simTimer);
       simTimer = setTimeout(function () {
-        if (!gotSensor) enableSim(denied ? "向きセンサーが許可されませんでした。ブラウザを開き直して、もう一度お試しください" : null);
+        if (!gotSensor) enableSim(denied ? t("sensorDenied") : null);
       }, denied ? 800 : CONFIG.simAfterMs);
     });
   });
@@ -320,11 +456,11 @@
   function renderStep(flash) {
     var s = route.steps[stepIdx], last = stepIdx === route.steps.length - 1, goal = !!s.isGoal || last;
     $("progress").textContent = (stepIdx + 1) + " / " + route.steps.length;
-    $("instruction").textContent = s.instruction || "";
-    $("distance").textContent = s.distanceText || "";
-    $("distance").hidden = !s.distanceText;
+    $("instruction").textContent = txt(s.instruction);
+    $("distance").textContent = txt(s.distanceText);
+    $("distance").hidden = !txt(s.distanceText);
     $("prevBtn").disabled = stepIdx === 0;
-    $("nextBtn").textContent = goal ? "到着した" : "次のポイントへ";
+    $("nextBtn").textContent = goal ? t("arrivedBtn") : t("next");
     $("card").classList.toggle("goal", goal);
     $("screenNav").classList.toggle("goal", goal);
     document.documentElement.style.setProperty("--arrow-top", goal ? "#2FB36B" : "#FF7A3D");
@@ -344,14 +480,14 @@
     if (!running) return;
     var s = route.steps[stepIdx], h = heading(), badge = $("badge"), goal = !!s.isGoal || stepIdx === route.steps.length - 1;
     if (h == null) {
-      badge.className = "badge"; badge.textContent = "向きを読み取っています…";
+      badge.className = "badge"; badge.textContent = t("reading");
     } else {
       var rel = diff(s.targetBearing || 0, h), a = Math.abs(rel);
       $("arrow").style.transform = "rotateZ(" + rel.toFixed(1) + "deg)";
       var state;
-      if (a <= CONFIG.onCourseDeg) { state = "ok"; badge.className = "badge ok"; badge.textContent = goal ? "この方向にあります" : "この方向に進んでください"; }
-      else if (a >= 135) { state = "back"; badge.className = "badge back"; badge.textContent = "後ろを向いてください"; }
-      else { state = rel > 0 ? "right" : "left"; badge.className = "badge turn"; badge.textContent = rel > 0 ? "右を向いてください ↻" : "↺ 左を向いてください"; }
+      if (a <= CONFIG.onCourseDeg) { state = "ok"; badge.className = "badge ok"; badge.textContent = goal ? t("badgeOkGoal") : t("badgeOk"); }
+      else if (a >= 135) { state = "back"; badge.className = "badge back"; badge.textContent = t("badgeBack"); }
+      else { state = rel > 0 ? "right" : "left"; badge.className = "badge turn"; badge.textContent = rel > 0 ? t("badgeRight") : t("badgeLeft"); }
       if (a > CONFIG.onCourseDeg && a < CONFIG.onCourseDeg + 12 && cue.state === "ok") state = "ok"; // small wobble near the edge stays "ok"
       directionCue(state, goal);
       if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°";
@@ -366,13 +502,13 @@
   $("sheet").addEventListener("click", function (e) { if (e.target.id === "sheet") $("sheet").hidden = true; });
   $("calQr").addEventListener("click", function () {
     $("sheet").hidden = true;
-    if (simMode) { toast("テスト用の操作では補正は不要です"); return; }
-    calibrate(route.initialBearing || 0, "QRコードの方向に合わせました");
+    if (simMode) { toast(t("simNoCal")); return; }
+    calibrate(route.initialBearing || 0, t("calQrDone"));
   });
   $("calStep").addEventListener("click", function () {
     $("sheet").hidden = true;
-    if (simMode) { toast("テスト用の操作では補正は不要です"); return; }
-    calibrate(route.steps[stepIdx].targetBearing || 0, "進む通路の方向に合わせました");
+    if (simMode) { toast(t("simNoCal")); return; }
+    calibrate(route.steps[stepIdx].targetBearing || 0, t("calStepDone"));
   });
 
   /* ---------- Arrival ---------- */
@@ -380,9 +516,9 @@
     running = false; cancelAnimationFrame(rafId); clearTimeout(simTimer);
     stopCamera();
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
-    $("arriveDest").textContent = route.destinationName || "";
+    $("arriveDest").textContent = txt(route.destinationName);
     show("screenArrive");
-    say("到着しました。" + (route.destinationName ? route.destinationName + "です。" : "") + "ご利用ありがとうございました", { interrupt: true });
+    say(txt(route.destinationName) ? t("sayArrive", { dest: txt(route.destinationName) }) : t("arrived") + "。" + t("thanks"), { interrupt: true });
     buzz(BUZZ.arrive);
   }
   $("againBtn").addEventListener("click", function () {
@@ -395,5 +531,6 @@
   $("homeBtn").addEventListener("click", function () { show("screenStart"); });
 
   window.addEventListener("pagehide", stopCamera);
+  applyLang();
   loadRoutes();
 })();

@@ -1,83 +1,239 @@
 {
   "santica_a": {
-    "startName": "さんちか 3番街 柱A前",
-    "destinationName": "3番街 北側トイレ",
+    "startName": {
+      "ja": "さんちか 3番街 柱A前",
+      "en": "Santica 3rd Avenue, Pillar A",
+      "ko": "산치카 3번가 기둥 A 앞",
+      "zh-Hant": "Santica 3番街 A柱前",
+      "zh-Hans": "Santica 3番街 A柱前"
+    },
+    "destinationName": {
+      "ja": "3番街 北側トイレ",
+      "en": "3rd Avenue north toilets",
+      "ko": "3번가 북쪽 화장실",
+      "zh-Hant": "3番街 北側洗手間",
+      "zh-Hans": "3番街 北侧洗手间"
+    },
     "initialBearing": 0,
     "steps": [
       {
         "step": 1,
-        "instruction": "QRコードに背を向けて直進してください",
-        "distanceText": "約15m",
+        "instruction": {
+          "ja": "QRコードに背を向けて直進してください",
+          "en": "Turn your back to the QR code and go straight.",
+          "ko": "QR 코드를 등지고 직진하세요.",
+          "zh-Hant": "背對QR碼直走。",
+          "zh-Hans": "背对二维码直走。"
+        },
+        "distanceText": {
+          "ja": "約15m",
+          "en": "About 15 m",
+          "ko": "약 15m",
+          "zh-Hant": "約15公尺",
+          "zh-Hans": "约15米"
+        },
         "targetBearing": 180
       },
       {
         "step": 2,
-        "instruction": "突き当たりを右に曲がってください",
-        "distanceText": "約10m",
+        "instruction": {
+          "ja": "突き当たりを右に曲がってください",
+          "en": "Turn right at the end.",
+          "ko": "막다른 곳에서 오른쪽으로 도세요.",
+          "zh-Hant": "在盡頭右轉。",
+          "zh-Hans": "在尽头右转。"
+        },
+        "distanceText": {
+          "ja": "約10m",
+          "en": "About 10 m",
+          "ko": "약 10m",
+          "zh-Hant": "約10公尺",
+          "zh-Hans": "约10米"
+        },
         "targetBearing": 270
       },
       {
         "step": 3,
-        "instruction": "右手にトイレの入口があります",
-        "distanceText": "到着",
+        "instruction": {
+          "ja": "右手にトイレの入口があります",
+          "en": "The toilet entrance is on your right.",
+          "ko": "오른쪽에 화장실 입구가 있어요.",
+          "zh-Hant": "洗手間入口在您的右手邊。",
+          "zh-Hans": "洗手间入口在您的右手边。"
+        },
+        "distanceText": {
+          "ja": "到着",
+          "en": "Arrive",
+          "ko": "도착",
+          "zh-Hant": "抵達",
+          "zh-Hans": "抵达"
+        },
         "targetBearing": 0,
         "isGoal": true
       }
     ]
   },
   "santica_b": {
-    "startName": "さんちか 5番街 柱B前",
-    "destinationName": "5番街 南側トイレ",
+    "startName": {
+      "ja": "さんちか 5番街 柱B前",
+      "en": "Santica 5th Avenue, Pillar B",
+      "ko": "산치카 5번가 기둥 B 앞",
+      "zh-Hant": "Santica 5番街 B柱前",
+      "zh-Hans": "Santica 5番街 B柱前"
+    },
+    "destinationName": {
+      "ja": "5番街 南側トイレ",
+      "en": "5th Avenue south toilets",
+      "ko": "5번가 남쪽 화장실",
+      "zh-Hant": "5番街 南側洗手間",
+      "zh-Hans": "5番街 南侧洗手间"
+    },
     "initialBearing": 90,
     "steps": [
       {
         "step": 1,
-        "instruction": "QRコードを左手に見ながら直進してください",
-        "distanceText": "約20m",
+        "instruction": {
+          "ja": "QRコードを左手に見ながら直進してください",
+          "en": "Go straight with the QR code on your left.",
+          "ko": "QR 코드를 왼쪽에 두고 직진하세요.",
+          "zh-Hant": "讓QR碼在您的左手邊，直走。",
+          "zh-Hans": "让二维码在您的左手边，直走。"
+        },
+        "distanceText": {
+          "ja": "約20m",
+          "en": "About 20 m",
+          "ko": "약 20m",
+          "zh-Hant": "約20公尺",
+          "zh-Hans": "约20米"
+        },
         "targetBearing": 180
       },
       {
         "step": 2,
-        "instruction": "案内板のある角を左に曲がってください",
-        "distanceText": "約8m",
+        "instruction": {
+          "ja": "案内板のある角を左に曲がってください",
+          "en": "Turn left at the corner with the information board.",
+          "ko": "안내판이 있는 모퉁이에서 왼쪽으로 도세요.",
+          "zh-Hant": "在有指示牌的轉角左轉。",
+          "zh-Hans": "在有指示牌的拐角左转。"
+        },
+        "distanceText": {
+          "ja": "約8m",
+          "en": "About 8 m",
+          "ko": "약 8m",
+          "zh-Hant": "約8公尺",
+          "zh-Hans": "约8米"
+        },
         "targetBearing": 90
       },
       {
         "step": 3,
-        "instruction": "エスカレーターの横をそのまま進んでください",
-        "distanceText": "約12m",
+        "instruction": {
+          "ja": "エスカレーターの横をそのまま進んでください",
+          "en": "Keep going past the escalator.",
+          "ko": "에스컬레이터 옆을 지나 계속 가세요.",
+          "zh-Hant": "經過手扶梯旁，繼續前進。",
+          "zh-Hans": "经过自动扶梯旁，继续前进。"
+        },
+        "distanceText": {
+          "ja": "約12m",
+          "en": "About 12 m",
+          "ko": "약 12m",
+          "zh-Hant": "約12公尺",
+          "zh-Hans": "约12米"
+        },
         "targetBearing": 90
       },
       {
         "step": 4,
-        "instruction": "左手にトイレの入口があります",
-        "distanceText": "到着",
+        "instruction": {
+          "ja": "左手にトイレの入口があります",
+          "en": "The toilet entrance is on your left.",
+          "ko": "왼쪽에 화장실 입구가 있어요.",
+          "zh-Hant": "洗手間入口在您的左手邊。",
+          "zh-Hans": "洗手间入口在您的左手边。"
+        },
+        "distanceText": {
+          "ja": "到着",
+          "en": "Arrive",
+          "ko": "도착",
+          "zh-Hant": "抵達",
+          "zh-Hans": "抵达"
+        },
         "targetBearing": 0,
         "isGoal": true
       }
     ]
   },
   "school_room": {
-    "startName": "6C教室 ドアの前",
-    "destinationName": "6階 トイレ",
+    "startName": {
+      "ja": "6C教室 ドアの前",
+      "en": "Classroom 6C, by the door",
+      "ko": "6C 교실 문 앞",
+      "zh-Hant": "6C教室 門口",
+      "zh-Hans": "6C教室 门口"
+    },
+    "destinationName": {
+      "ja": "6階 トイレ",
+      "en": "6th floor toilets",
+      "ko": "6층 화장실",
+      "zh-Hant": "6樓 洗手間",
+      "zh-Hans": "6楼 洗手间"
+    },
     "initialBearing": 0,
     "steps": [
       {
         "step": 1,
-        "instruction": "ドアから廊下に出てください",
-        "distanceText": "約7m",
+        "instruction": {
+          "ja": "ドアから廊下に出てください",
+          "en": "Go out the door into the hallway.",
+          "ko": "문으로 나가 복도로 가세요.",
+          "zh-Hant": "從門口走到走廊。",
+          "zh-Hans": "从门口走到走廊。"
+        },
+        "distanceText": {
+          "ja": "約7m",
+          "en": "About 7 m",
+          "ko": "약 7m",
+          "zh-Hant": "約7公尺",
+          "zh-Hans": "约7米"
+        },
         "targetBearing": 0
       },
       {
         "step": 2,
-        "instruction": "廊下を左に進んでください",
-        "distanceText": "約7m",
+        "instruction": {
+          "ja": "廊下を左に進んでください",
+          "en": "Go left down the hallway.",
+          "ko": "복도에서 왼쪽으로 가세요.",
+          "zh-Hant": "沿著走廊向左走。",
+          "zh-Hans": "沿着走廊向左走。"
+        },
+        "distanceText": {
+          "ja": "約7m",
+          "en": "About 7 m",
+          "ko": "약 7m",
+          "zh-Hant": "約7公尺",
+          "zh-Hans": "约7米"
+        },
         "targetBearing": 270
       },
       {
         "step": 3,
-        "instruction": "右手にトイレの入口があります",
-        "distanceText": "到着",
+        "instruction": {
+          "ja": "右手にトイレの入口があります",
+          "en": "The toilet entrance is on your right.",
+          "ko": "오른쪽에 화장실 입구가 있어요.",
+          "zh-Hant": "洗手間入口在您的右手邊。",
+          "zh-Hans": "洗手间入口在您的右手边。"
+        },
+        "distanceText": {
+          "ja": "到着",
+          "en": "Arrive",
+          "ko": "도착",
+          "zh-Hant": "抵達",
+          "zh-Hans": "抵达"
+        },
         "targetBearing": 0,
         "isGoal": true
       }
