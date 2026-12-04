@@ -195,7 +195,7 @@
   }
   function announceStep(interrupt) {
     say(stepSpeech(route.steps[stepIdx]), { interrupt: interrupt });
-    cue = { state: "", since: Date.now(), last: Date.now(), warned: false, quietUntil: Date.now() + 3500, prev: "", prevHeld: 0, okDone: false, lastOk: cue.lastOk || 0 };
+    cue = { state: "", since: Date.now(), last: Date.now(), warned: false, quietUntil: Date.now() + 3500, prev: "", prevHeld: 0, okDone: false, offSince: 0, lastOk: cue.lastOk || 0 };
   }
   /* ---------- Vibration (Android Chrome; iPhone Safari has no vibration API) ---------- */
   var canVibrate = typeof navigator.vibrate === "function";
@@ -224,6 +224,7 @@
     if (!voiceOn && !vibOn) return;
     var now = Date.now();
     if (state !== cue.state) {
+      if (state !== "ok" && (cue.state === "ok" || cue.state === "")) cue.offSince = now; // started facing the wrong way
       cue.prev = cue.state; cue.prevHeld = now - cue.since;
       cue.state = state; cue.since = now; cue.okDone = false;
       return;
@@ -233,7 +234,9 @@
       if (cue.okDone || held < 400) return;
       cue.okDone = true;
       // ブー once when the user turns onto the right direction after facing elsewhere.
-      if (cue.prev && cue.prev !== "ok" && cue.prevHeld > 600 && now - (cue.lastOk || 0) > 2500) { buzz(BUZZ.ok); cue.lastOk = now; }
+      // (measured from when the user first turned away, so passing through left/right while turning around still counts)
+      if (cue.offSince && now - cue.offSince > 600 && now - (cue.lastOk || 0) > 2500) { buzz(BUZZ.ok); cue.lastOk = now; }
+      cue.offSince = 0;
       if (cue.warned && now >= cue.quietUntil) { say(goal ? "その方向にあります" : "その方向です", { polite: true }); cue.last = now; }
       cue.warned = false;
       return;
