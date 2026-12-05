@@ -299,7 +299,13 @@
     return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } })
       .then(function (s) {
         stream = s;
-        var v = $("cam"); v.srcObject = s;
+        // A fresh <video> each time: on iPhone, reusing the old one can leave the picture small after a restart.
+        var old = $("cam"), v = old.cloneNode(false);
+        old.parentNode.replaceChild(v, old);
+        v.muted = true; v.setAttribute("playsinline", ""); v.srcObject = s;
+        // iPhone may change the picture size after it starts; re-apply the full-screen layout when that happens.
+        var refit = function () { v.style.width = "100.01%"; void v.offsetWidth; v.style.width = ""; };
+        v.addEventListener("loadedmetadata", refit); v.addEventListener("resize", refit);
         var p = v.play(); if (p && p.catch) p.catch(function () {});
         return true;
       })
@@ -308,6 +314,9 @@
   function stopCamera() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null; $("cam").srcObject = null;
+    // Pause the sound engine while the camera is off, so the next camera start isn't affected by it (iPhone).
+    // (after a short wait, so the arrival chime can finish)
+    setTimeout(function () { if (!stream && actx && actx.state === "running") { try { actx.suspend(); } catch (e) {} } }, 1500);
   }
 
   /* ---------- Orientation ---------- */
@@ -621,6 +630,7 @@
     try { localStorage.setItem("ar-vib", vibOn ? "1" : "0"); } catch (e) {}
     sndOn = canSound && $("sndStart").checked;
     try { localStorage.setItem("ar-snd", sndOn ? "1" : "0"); } catch (e) {}
+    var camFirst = startCamera(); // ask for the camera before waking the sound engine (iPhone)
     if (sndOn) unlockAudio();
     say(t("sayStart") + (mode === "chair" && (hasAccessible() || base.stepFree) ? (lang === "ja" ? "。" : " ") + t("sayChair") : ""));
     // iOS requires both requests to start inside the tap handler, before any await.
@@ -631,7 +641,7 @@
     if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
       DeviceMotionEvent.requestPermission().catch(function () {});
     }
-    var camP = startCamera();
+    var camP = camFirst;
     Promise.all([orientP, camP]).then(function (res) {
       btn.disabled = false; btn.textContent = t("start");
       document.body.classList.toggle("no-camera", !res[1]);
@@ -743,7 +753,9 @@
   }
   $("againBtn").addEventListener("click", function () {
     // The sensors kept running, so the existing calibration is still valid.
-    startCamera().then(function (ok) {
+    var camP = startCamera();
+    if (sndOn) unlockAudio(); // a tap, so iPhone lets the sound engine start again
+    camP.then(function (ok) {
       document.body.classList.toggle("no-camera", !ok);
       beginNav();
     });
