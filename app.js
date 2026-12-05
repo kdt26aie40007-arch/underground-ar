@@ -6,6 +6,7 @@
  *   &heading=compass      電子コンパス（絶対方位）を使う。省略時はジャイロ（相対方位）＋QR基準の補正
  *   &debug=1              方位の数値を画面に表示する
  *   &lang=en              言語を指定する（ja / en / ko / zh-Hant / zh-Hans）。省略時は前回の選択、なければスマホの言語設定
+ *   &mode=chair           車いす・ベビーカー向け（段差のないルート）で開く。省略時は前回の選択、なければ「歩いて移動」
  *
  * 音声ガイドはブラウザ標準の読み上げ（Web Speech API）を使う。開始画面のスイッチ、案内中のスピーカーボタンで切り替え。
  * 振動は Vibration API（Android の Chrome など）。iPhone の Safari では使えないため、スイッチを出さない。
@@ -31,7 +32,7 @@
   var debug = params.get("debug") === "1";
 
   var $ = function (id) { return document.getElementById(id); };
-  var route = null, stepIdx = 0;
+  var allRoutes = null, base = null, route = null, stepIdx = 0;
   var sx = null, sy = null;          // smoothed heading as a unit vector
   var rawHeading = null;             // smoothed sensor heading (degrees)
   var offset = 0, calibrated = false;
@@ -130,6 +131,19 @@
     total: L("合計 約{m}m（{s}歩）", "Total: about {m} m ({s} steps)", "총 약 {m}m ({s}걸음)", "共約 {m} 公尺（{s} 步）", "共约 {m} 米（{s} 步）"),
     simStep: L("1歩進む（テスト）", "Take a step (test)", "한 걸음 (테스트)", "前進一步（測試）", "前进一步（测试）"),
     vibTestOk: L("ブー…ブブッ と振動しましたか？しない場合はスマホのバイブレーション設定を確認してください", "Did it buzz long, then twice? If not, check your phone’s vibration settings.", "길게 한 번, 짧게 두 번 진동했나요? 아니라면 휴대폰의 진동 설정을 확인해 주세요.", "有感覺到長震一次、再短震兩下嗎？若沒有，請檢查手機的震動設定。", "有感觉到长振一次、再短振两下吗？如果没有，请检查手机的振动设置。"),
+    mode: L("移動のしかた", "How do you get around?", "이동 방법", "移動方式", "移动方式"),
+    modeWalk: L("歩いて移動", "On foot", "걸어서", "步行", "步行"),
+    modeChair: L("車いす・ベビーカー", "Wheelchair / stroller", "휠체어·유모차", "輪椅・嬰兒車", "轮椅・婴儿车"),
+    noteElev: L("♿ 階段を使わず、エレベーターで案内します", "♿ You’ll be guided by elevator, with no stairs", "♿ 계단 없이 엘리베이터로 안내해요", "♿ 不走樓梯，改由電梯導航", "♿ 不走楼梯，改由电梯导航"),
+    noteStepFree: L("♿ このルートには段差がありません", "♿ This route has no steps or stairs", "♿ 이 경로에는 턱이나 계단이 없어요", "♿ 這條路線沒有階梯或高低差", "♿ 这条路线没有台阶或高低差"),
+    noteNone: L("この地点には段差のないルートの情報がまだありません。通常のルートで案内します", "There’s no step-free route for this spot yet, so the usual route will be shown", "이 지점에는 아직 턱 없는 경로 정보가 없어요. 일반 경로로 안내해요", "此地點尚無無障礙路線資料，將以一般路線導航", "此地点尚无无障碍路线数据，将按一般路线导航"),
+    chairRoute: L("段差のないルート", "Step-free route", "턱 없는 경로", "無障礙路線", "无障碍路线"),
+    sayChair: L("段差のないルートで案内します", "Guiding you on a step-free route.", "턱 없는 경로로 안내합니다.", "將以無障礙路線為您導航。", "将以无障碍路线为您导航。"),
+    tagElev: L("エレベーター", "Elevator", "엘리베이터", "電梯", "电梯"),
+    tagStairs: L("階段", "Stairs", "계단", "樓梯", "楼梯"),
+    badgeRide: L("降りたら下のボタンを押してください", "Press the button when you get off", "내리면 버튼을 눌러 주세요", "出電梯後請按按鈕", "出电梯后请按按钮"),
+    sayRide: L("{ins}。降りたら、下のボタンを押してください", "{ins} When you get off, press the button.", "{ins} 내리면 버튼을 눌러 주세요.", "{ins}出電梯後請按按鈕。", "{ins}出电梯后请按按钮。"),
+    elevDone: L("エレベーターを降りた", "I’m off the elevator", "엘리베이터에서 내렸어요", "已走出電梯", "已走出电梯"),
     vibTestNo: L("このブラウザでは振動が使えません。Chromeで開き直してください", "Vibration isn’t available in this browser. Open the page in Chrome.", "이 브라우저에서는 진동을 쓸 수 없어요. Chrome으로 다시 열어 주세요.", "此瀏覽器無法使用震動，請改用 Chrome 開啟。", "此浏览器无法使用振动，请改用 Chrome 打开。")
   };
 
@@ -169,6 +183,7 @@
       $("startName").textContent = txt(route.startName) || startId;
       $("destName").textContent = txt(route.destinationName);
       $("navDest").textContent = txt(route.destinationName);
+      renderMode();
     }
   }
   (function initLangPicker() {
@@ -217,11 +232,12 @@
     return fetch("routes.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (all) {
-        route = all[startId];
-        if (!route || !Array.isArray(route.steps) || !route.steps.length) {
+        allRoutes = all; base = all[startId];
+        if (!base || !Array.isArray(base.steps) || !base.steps.length) {
           fail(t("errNoRoute", { id: startId }));
           return;
         }
+        pickRoute();
         applyLang();
         $("startBtn").disabled = false;
       })
@@ -229,6 +245,47 @@
         fail(t("errLoad"));
       });
   }
+
+  /* ---------- Who is travelling: on foot / wheelchair (step-free route) ---------- */
+  // routes.json: a spot may have "accessible": { "destinationName"?, "initialBearing"?, "steps": [...] } — the route
+  // without stairs, used in wheelchair mode. "stepFree": true means the usual route already has no steps.
+  var mode = (function () {
+    var q = params.get("mode"); if (q === "chair" || q === "walk") return q;
+    try { var s = localStorage.getItem("ar-mode"); if (s === "chair" || s === "walk") return s; } catch (e) {}
+    return "walk";
+  })();
+  function hasAccessible() { return !!(base && base.accessible && Array.isArray(base.accessible.steps) && base.accessible.steps.length); }
+  function pickRoute() {
+    if (!base) return;
+    if (mode === "chair" && hasAccessible()) {
+      var a = base.accessible;
+      route = {
+        startName: base.startName,
+        destinationName: a.destinationName || base.destinationName,
+        initialBearing: typeof a.initialBearing === "number" ? a.initialBearing : base.initialBearing,
+        steps: a.steps
+      };
+    } else {
+      route = base;
+    }
+  }
+  function renderMode() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === mode)); });
+    var note = $("routeNote"), chair = mode === "chair";
+    note.hidden = !chair || !base;
+    if (chair && base) {
+      var k = hasAccessible() ? "noteElev" : base.stepFree ? "noteStepFree" : "noteNone";
+      note.textContent = t(k); note.className = "route-note" + (k === "noteNone" ? " warn-note" : "");
+    }
+    $("chairChip").hidden = !(chair && (hasAccessible() || (base && base.stepFree)));
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) {
+    b.addEventListener("click", function () {
+      mode = b.getAttribute("data-mode");
+      try { localStorage.setItem("ar-mode", mode); } catch (e) {}
+      pickRoute(); applyLang();
+    });
+  });
 
   /* ---------- Camera ---------- */
   function startCamera() {
@@ -345,7 +402,8 @@
   }
   function stepSpeech(s) {
     var ins = txt(s.instruction), dist = txt(s.distanceText);
-    if (!dist || s.isGoal) return ins;
+    if (s.kind === "elevator") return t("sayRide", { ins: ins });
+    if (!dist || s.isGoal || s.kind) return ins;
     return t("sayStep", { ins: ins, dist: dist });
   }
   function announceStep(interrupt) {
@@ -458,6 +516,7 @@
   // Planned length of a step: "distance": 7 if given, else the first number in distanceText ("約7m" → 7).
   function plannedMeters(s) {
     if (typeof s.distance === "number") return s.distance;
+    if (s.kind) return null; // stairs / elevator: walking distance isn't measured
     var v = s.distanceText, list = v == null ? [] : (typeof v === "object" ? Object.keys(v).map(function (k) { return v[k]; }) : [v]);
     for (var i = 0; i < list.length; i++) { var m = String(list[i]).match(/(\d+(?:\.\d+)?)/); if (m) return parseFloat(m[1]); }
     return null;
@@ -467,7 +526,7 @@
   function updateWalk() {
     var box = $("walk"), card = $("card");
     var s = route && route.steps[stepIdx], plan = s ? plannedMeters(s) : null;
-    if (!running || !s || s.isGoal || plan == null) { box.hidden = true; card.classList.remove("reached"); return; }
+    if (!running || !s || s.isGoal || s.kind === "elevator" || plan == null) { box.hidden = true; card.classList.remove("reached"); return; }
     box.hidden = false;
     if (!(ped.events > 0 || simMode)) {
       if (ped.shown !== "none" + lang) {
@@ -513,7 +572,7 @@
     setVoice($("voiceStart").checked, false);
     vibOn = canVibrate && $("vibStart").checked;
     try { localStorage.setItem("ar-vib", vibOn ? "1" : "0"); } catch (e) {}
-    say(t("sayStart"));
+    say(t("sayStart") + (mode === "chair" && (hasAccessible() || base.stepFree) ? (lang === "ja" ? "。" : " ") + t("sayChair") : ""));
     // iOS requires both requests to start inside the tap handler, before any await.
     var orientP = Promise.resolve("granted");
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
@@ -558,6 +617,12 @@
     $("prevBtn").disabled = stepIdx === 0;
     $("nextBtn").textContent = goal ? t("arrivedBtn") : t("next");
     $("card").classList.toggle("goal", goal);
+    var kind = s.kind === "elevator" || s.kind === "stairs" ? s.kind : "";
+    $("kindTag").hidden = !kind; $("kindTag").className = "kind-tag " + kind;
+    $("kindTag").textContent = kind === "elevator" ? t("tagElev") : kind === "stairs" ? t("tagStairs") : "";
+    $("screenNav").classList.toggle("riding", kind === "elevator");
+    $("ride").hidden = kind !== "elevator";
+    if (kind === "elevator" && !goal) $("nextBtn").textContent = t("elevDone");
     $("screenNav").classList.toggle("goal", goal);
     document.documentElement.style.setProperty("--arrow-top", goal ? "#2FB36B" : "#FF7A3D");
     document.documentElement.style.setProperty("--arrow-side", goal ? "#156B3C" : "#A83F12");
@@ -576,7 +641,11 @@
   function loop() {
     if (!running) return;
     var s = route.steps[stepIdx], h = heading(), badge = $("badge"), goal = !!s.isGoal || stepIdx === route.steps.length - 1;
-    if (h == null) {
+    if (s.kind === "elevator") {
+      // In the elevator the direction doesn't matter: no arrow, no direction warnings.
+      badge.className = "badge riding"; badge.textContent = t("badgeRide");
+      cue.state = ""; cue.offSince = 0;
+    } else if (h == null) {
       badge.className = "badge"; badge.textContent = t("reading");
     } else {
       var rel = diff(s.targetBearing || 0, h), a = Math.abs(rel);
@@ -589,7 +658,7 @@
       directionCue(state, goal);
       if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°\nstep " + ped.steps + " (" + ped.events + " ev)\nbob  " + ped.sm.toFixed(2);
     }
-    $("tiltHint").hidden = tiltOk || simMode;
+    $("tiltHint").hidden = tiltOk || simMode || s.kind === "elevator";
     updateWalk();
     rafId = requestAnimationFrame(loop);
   }

@@ -181,6 +181,7 @@
       "zh-Hans": "6楼 洗手间"
     },
     "initialBearing": 0,
+    "stepFree": true,
     "steps": [
       {
         "step": 1,
@@ -238,5 +239,200 @@
         "isGoal": true
       }
     ]
+  },
+  "santica_c": {
+    "startName": {
+      "ja": "さんちか 地下2階 柱C前（見本）",
+      "en": "Santica B2, Pillar C (sample)",
+      "ko": "산치카 지하 2층 기둥 C 앞 (예시)",
+      "zh-Hant": "Santica 地下2樓 C柱前（範例）",
+      "zh-Hans": "Santica 地下2楼 C柱前（示例）"
+    },
+    "destinationName": {
+      "ja": "地下1階 トイレ",
+      "en": "B1 toilets",
+      "ko": "지하 1층 화장실",
+      "zh-Hant": "地下1樓 洗手間",
+      "zh-Hans": "地下1楼 洗手间"
+    },
+    "initialBearing": 0,
+    "steps": [
+      {
+        "step": 1,
+        "instruction": {
+          "ja": "QRコードに背を向けて直進してください",
+          "en": "Turn your back to the QR code and go straight.",
+          "ko": "QR 코드를 등지고 직진하세요.",
+          "zh-Hant": "背對QR碼直走。",
+          "zh-Hans": "背对二维码直走。"
+        },
+        "distanceText": {
+          "ja": "約10m",
+          "en": "About 10 m",
+          "ko": "약 10m",
+          "zh-Hant": "約10公尺",
+          "zh-Hans": "约10米"
+        },
+        "targetBearing": 180
+      },
+      {
+        "step": 2,
+        "kind": "stairs",
+        "instruction": {
+          "ja": "右手の階段で地下1階へ上ってください",
+          "en": "Take the stairs on your right up to B1.",
+          "ko": "오른쪽 계단으로 지하 1층까지 올라가세요.",
+          "zh-Hant": "請走右手邊的樓梯上到地下1樓。",
+          "zh-Hans": "请走右手边的楼梯上到地下1楼。"
+        },
+        "distanceText": {
+          "ja": "1つ上の階",
+          "en": "One floor up",
+          "ko": "한 층 위",
+          "zh-Hant": "上一層樓",
+          "zh-Hans": "上一层楼"
+        },
+        "targetBearing": 270
+      },
+      {
+        "step": 3,
+        "instruction": {
+          "ja": "階段を上がったら、まっすぐ進んでください",
+          "en": "At the top of the stairs, go straight.",
+          "ko": "계단을 올라가서 직진하세요.",
+          "zh-Hant": "上樓梯後直走。",
+          "zh-Hans": "上楼梯后直走。"
+        },
+        "distanceText": {
+          "ja": "約8m",
+          "en": "About 8 m",
+          "ko": "약 8m",
+          "zh-Hant": "約8公尺",
+          "zh-Hans": "约8米"
+        },
+        "targetBearing": 270
+      },
+      {
+        "step": 4,
+        "instruction": {
+          "ja": "左手にトイレの入口があります",
+          "en": "The toilet entrance is on your left.",
+          "ko": "왼쪽에 화장실 입구가 있어요.",
+          "zh-Hant": "洗手間入口在您的左手邊。",
+          "zh-Hans": "洗手间入口在您的左手边。"
+        },
+        "distanceText": {
+          "ja": "到着",
+          "en": "Arrive",
+          "ko": "도착",
+          "zh-Hant": "抵達",
+          "zh-Hans": "抵达"
+        },
+        "targetBearing": 180,
+        "isGoal": true
+      }
+    ],
+    "accessible": {
+      "destinationName": {
+        "ja": "地下1階 多機能トイレ",
+        "en": "B1 accessible toilet",
+        "ko": "지하 1층 다목적 화장실",
+        "zh-Hant": "地下1樓 無障礙廁所",
+        "zh-Hans": "地下1楼 无障碍卫生间"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "instruction": {
+            "ja": "QRコードに背を向けて直進してください",
+            "en": "Turn your back to the QR code and go straight.",
+            "ko": "QR 코드를 등지고 직진하세요.",
+            "zh-Hant": "背對QR碼直走。",
+            "zh-Hans": "背对二维码直走。"
+          },
+          "distanceText": {
+            "ja": "約10m",
+            "en": "About 10 m",
+            "ko": "약 10m",
+            "zh-Hant": "約10公尺",
+            "zh-Hans": "约10米"
+          },
+          "targetBearing": 180
+        },
+        {
+          "step": 2,
+          "instruction": {
+            "ja": "左に曲がってエレベーターへ進んでください",
+            "en": "Turn left and go to the elevator.",
+            "ko": "왼쪽으로 돌아 엘리베이터로 가세요.",
+            "zh-Hant": "左轉前往電梯。",
+            "zh-Hans": "左转前往电梯。"
+          },
+          "distanceText": {
+            "ja": "約12m",
+            "en": "About 12 m",
+            "ko": "약 12m",
+            "zh-Hant": "約12公尺",
+            "zh-Hans": "约12米"
+          },
+          "targetBearing": 90
+        },
+        {
+          "step": 3,
+          "kind": "elevator",
+          "instruction": {
+            "ja": "エレベーターで地下1階へ上がってください",
+            "en": "Take the elevator up to B1.",
+            "ko": "엘리베이터로 지하 1층까지 올라가세요.",
+            "zh-Hant": "請搭電梯上到地下1樓。",
+            "zh-Hans": "请搭电梯上到地下1楼。"
+          },
+          "distanceText": {
+            "ja": "地下1階へ",
+            "en": "To B1",
+            "ko": "지하 1층으로",
+            "zh-Hant": "前往地下1樓",
+            "zh-Hans": "前往地下1楼"
+          }
+        },
+        {
+          "step": 4,
+          "instruction": {
+            "ja": "エレベーターを出て右に進んでください",
+            "en": "Leave the elevator and go right.",
+            "ko": "엘리베이터에서 나와 오른쪽으로 가세요.",
+            "zh-Hant": "出電梯後向右走。",
+            "zh-Hans": "出电梯后向右走。"
+          },
+          "distanceText": {
+            "ja": "約15m",
+            "en": "About 15 m",
+            "ko": "약 15m",
+            "zh-Hant": "約15公尺",
+            "zh-Hans": "约15米"
+          },
+          "targetBearing": 0
+        },
+        {
+          "step": 5,
+          "instruction": {
+            "ja": "右手に多機能トイレがあります",
+            "en": "The accessible toilet is on your right.",
+            "ko": "오른쪽에 다목적 화장실이 있어요.",
+            "zh-Hant": "無障礙廁所在您的右手邊。",
+            "zh-Hans": "无障碍卫生间在您的右手边。"
+          },
+          "distanceText": {
+            "ja": "到着",
+            "en": "Arrive",
+            "ko": "도착",
+            "zh-Hant": "抵達",
+            "zh-Hans": "抵达"
+          },
+          "targetBearing": 90,
+          "isGoal": true
+        }
+      ]
+    }
   }
 }

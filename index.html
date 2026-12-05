@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#11161d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>地下街トイレ案内</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -25,6 +25,21 @@
     <p class="start-label" data-i18n="here">現在地</p>
     <h1 id="startName" data-i18n="loading">読み込み中…</h1>
     <p class="start-dest"><span class="pin" data-i18n="destLabel">目的地</span><span id="destName"></span></p>
+
+    <div class="mode-box">
+      <p class="mode-title" id="modeTitle" data-i18n="mode">移動のしかた</p>
+      <div class="mode" role="group" aria-labelledby="modeTitle">
+        <button type="button" data-mode="walk" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="13" cy="4" r="2.2" fill="currentColor"/><path d="M10.5 21l2-6 2.5 2.5V21M8 12.5l2-4.5h3.5l2.5 3.5 2.5 1M12.5 8l-1 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="modeWalk">歩いて移動</span>
+        </button>
+        <button type="button" data-mode="chair" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="9" cy="3.8" r="2.2" fill="currentColor"/><path d="M9 7.5v6h6l2.5 5.5 2-.8M9 10.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.2 10.8a5.5 5.5 0 1 0 8.3 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span data-i18n="modeChair">車いす・ベビーカー</span>
+        </button>
+      </div>
+      <p class="route-note" id="routeNote" hidden></p>
+    </div>
 
     <ol class="howto">
       <li data-i18n="how1">この地点のQRコードの方を向いたまま、下のボタンを押してください。</li>
@@ -80,12 +95,13 @@
 
   <header class="card" id="card">
     <div class="card-top">
-      <span class="dest"><span class="wc">WC</span><span id="navDest"></span></span>
+      <span class="dest"><span class="wc">WC</span><span class="chair-chip" id="chairChip" hidden data-i18n-title="chairRoute" title="段差のないルート">♿</span><span id="navDest"></span></span>
       <span class="card-right">
         <span class="progress" id="progress"></span>
         <button type="button" class="btn-voice" id="voiceBtn" aria-pressed="true" aria-label="音声ガイド" data-i18n-aria="voiceBtnOn"><svg class="ic-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ic-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </span>
     </div>
+    <span class="kind-tag" id="kindTag" hidden></span>
     <button type="button" class="instruction" id="instruction" title="タップするともう一度読み上げます" data-i18n-title="repeat"></button>
     <p class="distance" id="distance"></p>
     <div class="walk" id="walk" hidden>
@@ -98,6 +114,9 @@
     </div>
   </header>
 
+  <div class="ride" id="ride" hidden aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="96" height="96"><rect x="8" y="6" width="48" height="52" rx="6" fill="rgba(14,19,26,.78)" stroke="#fff" stroke-width="3"/><path d="M32 6v52" stroke="#fff" stroke-width="2"/><path d="M15 26l6-7 6 7z" fill="#fff"/><path d="M37 19l6 7 6-7z" fill="#fff"/></svg>
+  </div>
   <div class="badge" id="badge" role="status"></div>
   <div class="tilt-hint" id="tiltHint" hidden data-i18n="tilt">スマホを立てて、カメラを前に向けてください</div>
 
@@ -159,6 +178,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="rotate-notice" data-i18n="rotate">スマホを縦向きにしてください</div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
