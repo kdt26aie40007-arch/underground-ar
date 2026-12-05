@@ -10,6 +10,7 @@
  *
  * 音声ガイドはブラウザ標準の読み上げ（Web Speech API）を使う。開始画面のスイッチ、案内中のスピーカーボタンで切り替え。
  * 振動は Vibration API（Android の Chrome など）。iPhone の Safari では使えないため、スイッチを出さない。
+ * 効果音は Web Audio API でその場で作る（音のファイルは使わない）。振動と同じタイミングで鳴らす。iPhone では最初からオン。
  */
 (function () {
   "use strict";
@@ -144,6 +145,10 @@
     badgeRide: L("降りたら下のボタンを押してください", "Press the button when you get off", "내리면 버튼을 눌러 주세요", "出電梯後請按按鈕", "出电梯后请按按钮"),
     sayRide: L("{ins}。降りたら、下のボタンを押してください", "{ins} When you get off, press the button.", "{ins} 내리면 버튼을 눌러 주세요.", "{ins}出電梯後請按按鈕。", "{ins}出电梯后请按按钮。"),
     elevDone: L("エレベーターを降りた", "I’m off the elevator", "엘리베이터에서 내렸어요", "已走出電梯", "已走出电梯"),
+    snd: L("効果音で知らせる", "Sound cues", "효과음 알림", "音效提示", "音效提示"),
+    sndSub: L("合えばピッ、ずれるとブブッ", "High beep when right, low double beep when off", "맞으면 높은 ‘삑’, 벗어나면 낮은 소리 두 번", "方向對時高音「嗶」，偏離時低音兩聲", "方向对时高音“哔”，偏离时低音两声"),
+    sndTest: L("音を試す", "Test sound", "소리 테스트", "測試音效", "测试音效"),
+    sndTestOk: L("ピッ…ブブッ と聞こえましたか？聞こえない場合は音量とマナーモードを確認してください", "Did you hear a beep, then two low beeps? If not, check the volume and silent mode.", "‘삑’ 다음에 낮은 소리 두 번이 들렸나요? 안 들리면 음량과 무음 모드를 확인해 주세요.", "有聽到「嗶」一聲、再低音兩聲嗎？若沒有，請檢查音量與靜音模式。", "有听到“哔”一声、再低音两声吗？如果没有，请检查音量和静音模式。"),
     vibTestNo: L("このブラウザでは振動が使えません。Chromeで開き直してください", "Vibration isn’t available in this browser. Open the page in Chrome.", "이 브라우저에서는 진동을 쓸 수 없어요. Chrome으로 다시 열어 주세요.", "此瀏覽器無法使用震動，請改用 Chrome 開啟。", "此浏览器无法使用振动，请改用 Chrome 打开。")
   };
 
@@ -392,6 +397,8 @@
   function say(text, opts) {
     opts = opts || {};
     if (!canSpeak || !voiceOn || !text) return;
+    // Let a sound cue finish first so the two don't overlap.
+    if (opts.after && sndOn) { var o2 = {}; for (var k in opts) o2[k] = opts[k]; o2.after = 0; setTimeout(function () { say(text, o2); }, opts.after); return; }
     if (opts.polite && (synth.speaking || synth.pending)) return;
     if (opts.interrupt !== false) synth.cancel();
     var u = new SpeechSynthesisUtterance(spoken(text));
@@ -406,8 +413,8 @@
     if (!dist || s.isGoal || s.kind) return ins;
     return t("sayStep", { ins: ins, dist: dist });
   }
-  function announceStep(interrupt) {
-    say(stepSpeech(route.steps[stepIdx]), { interrupt: interrupt });
+  function announceStep(interrupt, after) {
+    say(stepSpeech(route.steps[stepIdx]), { interrupt: interrupt, after: after || 0 });
     cue = { state: "", since: Date.now(), last: Date.now(), warned: false, quietUntil: Date.now() + 3500, prev: "", prevHeld: 0, okDone: false, offSince: 0, lastOk: cue.lastOk || 0 };
   }
   /* ---------- Vibration (Android Chrome; iPhone Safari has no vibration API) ---------- */
@@ -422,6 +429,46 @@
     test: [250, 300, 90, 80, 90]          // test button: ブー … ブブッ
   };
   function buzz(p) { if (vibOn && canVibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+
+  /* ---------- Sound cues (Web Audio; works on iPhone, where vibration doesn't) ---------- */
+  // High = good, low = take care. Same moments and counts as the vibration patterns.
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var canSound = !!AC, sndOn = false, actx = null;
+  function unlockAudio() {
+    // iPhone only lets a page play sound after a tap, so this runs inside the tap handlers.
+    if (!canSound) return;
+    try { if (!actx) actx = new AC(); if (actx.state !== "running") actx.resume(); } catch (e) {}
+  }
+  function tone(f, start, dur, type, vol, f2) {
+    var o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + start;
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  var SOUND = {
+    ok: function () { tone(1320, 0, 0.16, "sine", 0.35); },                                              // ピッ
+    off: function () { tone(330, 0, 0.09, "square", 0.12); tone(330, 0.15, 0.09, "square", 0.12); },   // ブブッ
+    step: function () { tone(660, 0, 0.22, "sine", 0.35, 440); },                                        // ポン
+    near: function () { tone(880, 0, 0.08, "sine", 0.3); tone(1047, 0.11, 0.08, "sine", 0.3); tone(1319, 0.22, 0.1, "sine", 0.3); }, // ピピピ
+    arrive: function () { tone(1047, 0, 0.35, "sine", 0.3); tone(1319, 0, 0.35, "sine", 0.2); tone(784, 0.32, 0.5, "sine", 0.3); tone(1047, 0.32, 0.5, "sine", 0.2); } // ピンポーン
+  };
+  var SOUND_MS = { ok: 200, off: 300, step: 280, near: 380, arrive: 850 }; // how long to wait before speaking
+  function sound(k, force) {
+    if (!(sndOn || force) || !canSound || !actx || !SOUND[k]) return;
+    try { if (actx.state !== "running") actx.resume(); SOUND[k](); } catch (e) {}
+  }
+  // One signal = vibration (Android) + sound (if on).
+  function signal(k) { buzz(BUZZ[k]); sound(k); }
+  (function initSound() {
+    if (!canSound) { $("sndRow").hidden = true; return; }
+    var saved = null; try { saved = localStorage.getItem("ar-snd"); } catch (e) {}
+    $("sndStart").checked = saved === null ? !canVibrate : saved === "1"; // iPhone (no vibration): on by default
+  })();
+  $("sndTest").addEventListener("click", function () {
+    unlockAudio(); sound("ok", true); setTimeout(function () { sound("off", true); }, 450);
+    toast(t("sndTestOk"));
+  });
   (function initVib() {
     if (!canVibrate) { $("vibRow").hidden = true; return; }
     var saved = null; try { saved = localStorage.getItem("ar-vib"); } catch (e) {}
@@ -434,7 +481,7 @@
 
   // Direction hints by voice and vibration: warn only after the wrong direction has lasted a moment, and not too often.
   function directionCue(state, goal) {
-    if (!voiceOn && !vibOn) return;
+    if (!voiceOn && !vibOn && !sndOn) return;
     var now = Date.now();
     if (state !== cue.state) {
       if (state !== "ok" && (cue.state === "ok" || cue.state === "")) cue.offSince = now; // started facing the wrong way
@@ -448,16 +495,16 @@
       cue.okDone = true;
       // ブー once when the user turns onto the right direction after facing elsewhere.
       // (measured from when the user first turned away, so passing through left/right while turning around still counts)
-      if (cue.offSince && now - cue.offSince > 600 && now - (cue.lastOk || 0) > 2500) { buzz(BUZZ.ok); cue.lastOk = now; }
+      if (cue.offSince && now - cue.offSince > 600 && now - (cue.lastOk || 0) > 2500) { signal("ok"); cue.lastOk = now; }
       cue.offSince = 0;
-      if (cue.warned && now >= cue.quietUntil) { say(goal ? t("sayOkGoal") : t("sayOk"), { polite: true }); cue.last = now; }
+      if (cue.warned && now >= cue.quietUntil) { say(goal ? t("sayOkGoal") : t("sayOk"), { polite: true, after: SOUND_MS.ok }); cue.last = now; }
       cue.warned = false;
       return;
     }
     if (now < cue.quietUntil || held < 1500 || now - cue.last < 5000) return;
     var words = { right: t("sayRight"), left: t("sayLeft"), back: t("sayBack") }[state];
     if (!words) return;
-    say(words, { polite: true }); buzz(BUZZ.off);
+    signal("off"); say(words, { polite: true, after: SOUND_MS.off });
     cue.warned = true; cue.last = now;
   }
   function setVoice(on, speakNow) {
@@ -551,8 +598,8 @@
     if ((near || reached) && !ped.near) {
       ped.near = true;
       var nx = route.steps[stepIdx + 1], nextGoal = !!nx && (nx.isGoal || stepIdx + 1 === route.steps.length - 1);
-      say(nextGoal ? t("sayNearGoal") : t("sayNearTurn"), { interrupt: false });
-      buzz(BUZZ.near);
+      signal("near");
+      say(nextGoal ? t("sayNearGoal") : t("sayNearTurn"), { interrupt: false, after: SOUND_MS.near });
     }
     if (reached) ped.reached = true;
   }
@@ -572,6 +619,9 @@
     setVoice($("voiceStart").checked, false);
     vibOn = canVibrate && $("vibStart").checked;
     try { localStorage.setItem("ar-vib", vibOn ? "1" : "0"); } catch (e) {}
+    sndOn = canSound && $("sndStart").checked;
+    try { localStorage.setItem("ar-snd", sndOn ? "1" : "0"); } catch (e) {}
+    if (sndOn) unlockAudio();
     say(t("sayStart") + (mode === "chair" && (hasAccessible() || base.stepFree) ? (lang === "ja" ? "。" : " ") + t("sayChair") : ""));
     // iOS requires both requests to start inside the tap handler, before any await.
     var orientP = Promise.resolve("granted");
@@ -632,8 +682,8 @@
   $("nextBtn").addEventListener("click", function () {
     var s = route.steps[stepIdx];
     if (s.isGoal || stepIdx === route.steps.length - 1) { arrive(); return; }
-    stepIdx++; renderStep(true); announceStep(true);
-    buzz(BUZZ.step);
+    stepIdx++; renderStep(true);
+    signal("step"); announceStep(true, SOUND_MS.step);
   });
   $("prevBtn").addEventListener("click", function () { if (stepIdx > 0) { stepIdx--; renderStep(true); announceStep(true); } });
 
@@ -688,8 +738,8 @@
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
     $("arriveDest").textContent = txt(route.destinationName);
     show("screenArrive");
-    say(txt(route.destinationName) ? t("sayArrive", { dest: txt(route.destinationName) }) : t("arrived") + "。" + t("thanks"), { interrupt: true });
-    buzz(BUZZ.arrive);
+    signal("arrive");
+    say(txt(route.destinationName) ? t("sayArrive", { dest: txt(route.destinationName) }) : t("arrived") + "。" + t("thanks"), { interrupt: true, after: SOUND_MS.arrive });
   }
   $("againBtn").addEventListener("click", function () {
     // The sensors kept running, so the existing calibration is still valid.

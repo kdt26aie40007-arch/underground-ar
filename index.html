@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#11161d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>地下街トイレ案内</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -60,6 +60,15 @@
         <span><span data-i18n="vib">振動で知らせる</span><small data-i18n="vibSub">合えばブー、ずれるとブブッ</small></span>
       </label>
       <button type="button" class="btn-test" id="vibTest" data-i18n="vibTest">振動を試す</button>
+    </div>
+
+    <div class="vib-row" id="sndRow">
+      <label class="voice-opt">
+        <input type="checkbox" id="sndStart">
+        <span class="switch" aria-hidden="true"></span>
+        <span><span data-i18n="snd">効果音で知らせる</span><small data-i18n="sndSub">合えばピッ、ずれるとブブッ</small></span>
+      </label>
+      <button type="button" class="btn-test" id="sndTest" data-i18n="sndTest">音を試す</button>
     </div>
 
     <div class="stride-row" id="strideRow">
@@ -178,6 +187,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="rotate-notice" data-i18n="rotate">スマホを縦向きにしてください</div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
