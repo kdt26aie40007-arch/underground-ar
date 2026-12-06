@@ -24,7 +24,13 @@
     stepThreshold: 1.0,    // 歩数計：揺れがこの大きさ（m/s²）を超えたら1歩。数えすぎるなら上げ、数え漏れるなら下げる
     stepRearm: 0.15,       // 歩数計：揺れがここまで下がったら、次の1歩を数える準備をする
     minStepMs: 300,        // 歩数計：1歩と1歩の最短の間隔（ミリ秒）
-    nearMeters: 2          // 残りがこの距離（m）になったら「まもなく」と知らせる
+    nearMeters: 2,         // 残りがこの距離（m）になったら「まもなく」と知らせる
+    // 自動で次へ進む：予定の距離の autoMinRatio 以上を歩き、次の方向を autoTurnDeg 以内で autoHoldMs 向き続けたら進む。
+    // 曲がらずにまっすぐ続くステップは、予定の距離を歩き切ったら進む。
+    autoMinRatio: 0.6,
+    autoTurnDeg: 30,
+    autoHoldMs: 700,
+    autoQuietMs: 1500      // ステップが変わった直後のこの時間は、自動では進まない
   };
 
   var params = new URLSearchParams(location.search);
@@ -59,7 +65,7 @@
     destLabel: L("目的地", "Destination", "목적지", "目的地", "目的地"),
     how1: L("この地点のQRコードの方を向いたまま、下のボタンを押してください。", "Face the QR code at this spot and press the button below.", "이 위치의 QR 코드를 바라본 채로 아래 버튼을 눌러 주세요.", "請面向此處的QR碼，按下方的按鈕。", "请面向此处的二维码，按下方的按钮。"),
     how2: L("カメラと「向き」センサーの使用を許可してください。", "Allow access to the camera and the motion sensors.", "카메라와 방향 센서 사용을 허용해 주세요.", "請允許使用相機與方向感測器。", "请允许使用相机和方向传感器。"),
-    how3: L("曲がり角に着いたら「次のポイントへ」を押して進みます。", "At each corner, press “Next point” to continue.", "모퉁이에 도착하면 ‘다음 지점’을 눌러 계속하세요.", "到達轉角時，按「下一個地點」繼續。", "到达拐角时，按“下一个地点”继续。"),
+    how3: L("曲がり角で次の方向を向くと、自動で次の案内に進みます（「次のポイントへ」を押しても進めます）。", "At each corner, turn to the next direction and the guide moves on by itself (or press “Next point”).", "모퉁이에서 다음 방향을 보면 자동으로 다음 안내로 넘어가요(‘다음 지점’을 눌러도 돼요).", "在轉角面向下一個方向，就會自動進入下一個指示（也可以按「下一個地點」）。", "在拐角面向下一个方向，就会自动进入下一个指示（也可以按“下一个地点”）。"),
     voice: L("音声でも案内する", "Voice guidance", "음성 안내", "語音導覽", "语音导览"),
     voiceSub: L("イヤホンを使うと周りを気にせず聞けます", "Use earphones so you won’t disturb others", "이어폰을 쓰면 주변을 신경 쓰지 않고 들을 수 있어요", "戴耳機收聽就不會打擾別人", "戴耳机收听就不会打扰别人"),
     vib: L("振動で知らせる", "Vibration alerts", "진동 알림", "震動提示", "振动提示"),
@@ -126,6 +132,9 @@
     togo: L("あと約{r}m", "about {r} m to go", "약 {r}m 남음", "還有約 {r} 公尺", "还有约 {r} 米"),
     near: L("まもなくです", "Almost there", "거의 다 왔어요", "快到了", "快到了"),
     reachedT: L("予定の距離を歩きました", "Planned distance reached", "예정 거리를 걸었어요", "已走完預定距離", "已走完预定距离"),
+    auto: L("自動で次へ進む", "Auto-advance", "자동으로 다음 안내", "自動前往下一步", "自动前往下一步"),
+    autoSub: L("曲がり角で向きを変えると、次の案内に進みます", "Moves to the next instruction when you turn at a corner", "모퉁이에서 방향을 바꾸면 다음 안내로 넘어가요", "在轉角轉向後，會自動進入下一個指示", "在转角转向后，会自动进入下一个指示"),
+    autoDone: L("自動で次に進みました。早すぎたときは「戻る」を押してください", "Moved on automatically. Tap Back if that was too early.", "자동으로 다음 안내로 넘어갔어요. 너무 이르면 ‘이전’을 눌러 주세요.", "已自動進入下一步。若太早，請按「上一步」。", "已自动进入下一步。如果太早，请按“上一步”。"),
     noSteps: L("この端末では歩数を数えられないため、進んだ距離は表示できません", "This device can’t count steps, so the distance walked isn’t shown", "이 기기에서는 걸음 수를 셀 수 없어 걸은 거리를 표시할 수 없어요", "此裝置無法計算步數，因此無法顯示已走距離", "此设备无法计算步数，因此无法显示已走距离"),
     sayNearTurn: L("まもなく次のポイントです", "The next point is coming up.", "곧 다음 지점이에요.", "快到下一個地點了。", "快到下一个地点了。"),
     sayNearGoal: L("まもなく到着です", "You’re almost there.", "곧 도착해요.", "快到了。", "快到了。"),
@@ -628,6 +637,8 @@
     setVoice($("voiceStart").checked, false);
     vibOn = canVibrate && $("vibStart").checked;
     try { localStorage.setItem("ar-vib", vibOn ? "1" : "0"); } catch (e) {}
+    autoOn = $("autoStart").checked;
+    try { localStorage.setItem("ar-auto", autoOn ? "1" : "0"); } catch (e) {}
     sndOn = canSound && $("sndStart").checked;
     try { localStorage.setItem("ar-snd", sndOn ? "1" : "0"); } catch (e) {}
     var camFirst = startCamera(); // ask for the camera before waking the sound engine (iPhone)
@@ -687,15 +698,47 @@
     document.documentElement.style.setProperty("--arrow-top", goal ? "#2FB36B" : "#FF7A3D");
     document.documentElement.style.setProperty("--arrow-side", goal ? "#156B3C" : "#A83F12");
     if (flash) { var c = $("card"); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }
-    resetWalk();
+    resetWalk(); autoReset();
   }
-  $("nextBtn").addEventListener("click", function () {
+  function goNext(byAuto) {
     var s = route.steps[stepIdx];
     if (s.isGoal || stepIdx === route.steps.length - 1) { arrive(); return; }
     stepIdx++; renderStep(true);
     signal("step"); announceStep(true, SOUND_MS.step);
-  });
+    if (byAuto) toast(t("autoDone"));
+  }
+  $("nextBtn").addEventListener("click", function () { goNext(false); });
   $("prevBtn").addEventListener("click", function () { if (stepIdx > 0) { stepIdx--; renderStep(true); announceStep(true); } });
+
+  /* ---------- Auto-advance ---------- */
+  var autoOn = true, auto = { since: 0, hold: 0, info: "" };
+  (function () { try { var v = localStorage.getItem("ar-auto"); if (v !== null) autoOn = v === "1"; } catch (e) {} $("autoStart").checked = autoOn; })();
+  function autoReset() { auto.since = performance.now(); auto.hold = 0; }
+  // Called every frame. Returns true when it moved on.
+  function autoCheck(s, h) {
+    auto.info = "off";
+    if (!autoOn || s.isGoal || s.kind === "elevator" || stepIdx >= route.steps.length - 1) return false;
+    if (!(ped.events > 0 || simMode)) { auto.info = "no steps"; return false; }
+    var plan = plannedMeters(s); if (plan == null) { auto.info = "no plan"; return false; }
+    var now = performance.now(), walked = (ped.steps - ped.stepStart) * stride;
+    var nx = route.steps[stepIdx + 1], ok = false;
+    var turn = typeof nx.targetBearing === "number" && typeof s.targetBearing === "number" &&
+               Math.abs(diff(nx.targetBearing, s.targetBearing)) > CONFIG.autoTurnDeg;
+    if (turn && h != null) {
+      // At the corner people turn toward the next direction: that's the signal.
+      var facing = Math.abs(diff(nx.targetBearing, h)) <= CONFIG.autoTurnDeg;
+      var far = walked + 0.01 >= plan * CONFIG.autoMinRatio;
+      if (facing && far) { if (!auto.hold) auto.hold = now; ok = now - auto.hold >= CONFIG.autoHoldMs; }
+      else auto.hold = 0;
+      auto.info = "turn w" + fmt(walked) + "/" + plan + (far ? " far" : "") + (facing ? " face" : "");
+    } else {
+      ok = walked + 0.01 >= plan;
+      auto.info = "straight w" + fmt(walked) + "/" + plan;
+    }
+    if (!ok || now - auto.since < CONFIG.autoQuietMs) return false;
+    goNext(true);
+    return true;
+  }
 
   /* ---------- Render loop ---------- */
   function loop() {
@@ -716,7 +759,8 @@
       else { state = rel > 0 ? "right" : "left"; badge.className = "badge turn"; badge.textContent = rel > 0 ? t("badgeRight") : t("badgeLeft"); }
       if (a > CONFIG.onCourseDeg && a < CONFIG.onCourseDeg + 12 && cue.state === "ok") state = "ok"; // small wobble near the edge stays "ok"
       directionCue(state, goal);
-      if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°\nstep " + ped.steps + " (" + ped.events + " ev)\nbob  " + ped.sm.toFixed(2);
+      if (autoCheck(s, h)) { rafId = requestAnimationFrame(loop); return; }
+      if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°\nstep " + ped.steps + " (" + ped.events + " ev)\nbob  " + ped.sm.toFixed(2) + "\nauto " + auto.info;
     }
     $("tiltHint").hidden = tiltOk || simMode || s.kind === "elevator";
     updateWalk();

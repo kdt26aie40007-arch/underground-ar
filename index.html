@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#11161d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>地下街トイレ案内</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -44,7 +44,7 @@
     <ol class="howto">
       <li data-i18n="how1">この地点のQRコードの方を向いたまま、下のボタンを押してください。</li>
       <li data-i18n="how2">カメラと「向き」センサーの使用を許可してください。</li>
-      <li data-i18n="how3">曲がり角に着いたら「次のポイントへ」を押して進みます。</li>
+      <li data-i18n="how3">曲がり角で次の方向を向くと、自動で次の案内に進みます（「次のポイントへ」を押しても進めます）。</li>
     </ol>
 
     <label class="voice-opt" id="voiceOpt">
@@ -70,6 +70,12 @@
       </label>
       <button type="button" class="btn-test" id="sndTest" data-i18n="sndTest">音を試す</button>
     </div>
+
+    <label class="voice-opt" id="autoRow">
+      <input type="checkbox" id="autoStart" checked>
+      <span class="switch" aria-hidden="true"></span>
+      <span><span data-i18n="auto">自動で次へ進む</span><small data-i18n="autoSub">曲がり角で向きを変えると、次の案内に進みます</small></span>
+    </label>
 
     <div class="stride-row" id="strideRow">
       <span class="stride-label"><span data-i18n="stride">歩幅</span><small data-i18n="strideSub">進んだ距離の計算に使います</small></span>
@@ -187,6 +193,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="rotate-notice" data-i18n="rotate">スマホを縦向きにしてください</div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
