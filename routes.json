@@ -174,11 +174,11 @@
       "zh-Hans": "6C教室 门口"
     },
     "destinationName": {
-      "ja": "6階 トイレ",
-      "en": "6th floor toilets",
-      "ko": "6층 화장실",
-      "zh-Hant": "6樓 洗手間",
-      "zh-Hans": "6楼 洗手间"
+      "ja": "6階 女子トイレ",
+      "en": "6F women’s toilets",
+      "ko": "6층 여자 화장실",
+      "zh-Hant": "6樓 女廁",
+      "zh-Hans": "6楼 女厕"
     },
     "initialBearing": 0,
     "stepFree": true,
@@ -222,11 +222,11 @@
       {
         "step": 3,
         "instruction": {
-          "ja": "右手にトイレの入口があります",
-          "en": "The toilet entrance is on your right.",
-          "ko": "오른쪽에 화장실 입구가 있어요.",
-          "zh-Hant": "洗手間入口在您的右手邊。",
-          "zh-Hans": "洗手间入口在您的右手边。"
+          "ja": "右手に女子トイレの入口があります",
+          "en": "The women’s toilet entrance is on your right.",
+          "ko": "오른쪽에 여자 화장실 입구가 있어요.",
+          "zh-Hant": "女廁入口在您的右手邊。",
+          "zh-Hans": "女厕入口在您的右手边。"
         },
         "distanceText": {
           "ja": "到着",
@@ -238,7 +238,240 @@
         "targetBearing": 0,
         "isGoal": true
       }
-    ]
+    ],
+    "destinations": {
+      "women": {
+        "floor": {
+          "ja": "6階",
+          "en": "6F",
+          "ko": "6층",
+          "zh-Hant": "6樓",
+          "zh-Hans": "6楼"
+        }
+      },
+      "men": {
+        "floor": {
+          "ja": "5階",
+          "en": "5F",
+          "ko": "5층",
+          "zh-Hant": "5樓",
+          "zh-Hans": "5楼"
+        },
+        "destinationName": {
+          "ja": "5階 男子トイレ",
+          "en": "5F men’s toilets",
+          "ko": "5층 남자 화장실",
+          "zh-Hant": "5樓 男廁",
+          "zh-Hans": "5楼 男厕"
+        },
+        "steps": [
+          {
+            "step": 1,
+            "instruction": {
+              "ja": "ドアから廊下に出てください",
+              "en": "Go out the door into the hallway.",
+              "ko": "문으로 나가 복도로 가세요.",
+              "zh-Hant": "從門口走到走廊。",
+              "zh-Hans": "从门口走到走廊。"
+            },
+            "distanceText": {
+              "ja": "約7m",
+              "en": "About 7 m",
+              "ko": "약 7m",
+              "zh-Hant": "約7公尺",
+              "zh-Hans": "约7米"
+            },
+            "targetBearing": 0
+          },
+          {
+            "step": 2,
+            "instruction": {
+              "ja": "廊下を左に進んでください",
+              "en": "Go left down the hallway.",
+              "ko": "복도에서 왼쪽으로 가세요.",
+              "zh-Hant": "沿著走廊向左走。",
+              "zh-Hans": "沿着走廊向左走。"
+            },
+            "distanceText": {
+              "ja": "約10m",
+              "en": "About 10 m",
+              "ko": "약 10m",
+              "zh-Hant": "約10公尺",
+              "zh-Hans": "约10米"
+            },
+            "targetBearing": 270
+          },
+          {
+            "step": 3,
+            "kind": "stairs",
+            "instruction": {
+              "ja": "右手の階段で5階へ下りてください",
+              "en": "Take the stairs on your right down to 5F.",
+              "ko": "오른쪽 계단으로 5층까지 내려가세요.",
+              "zh-Hant": "請走右手邊的樓梯下到5樓。",
+              "zh-Hans": "请走右手边的楼梯下到5楼。"
+            },
+            "distanceText": {
+              "ja": "1つ下の階",
+              "en": "One floor down",
+              "ko": "한 층 아래",
+              "zh-Hant": "下一層樓",
+              "zh-Hans": "下一层楼"
+            },
+            "targetBearing": 0
+          },
+          {
+            "step": 4,
+            "startFacing": 0,
+            "instruction": {
+              "ja": "階段を下りきったら、左を向いて進んでください",
+              "en": "At the bottom of the stairs, turn left and go.",
+              "ko": "계단을 다 내려가면 왼쪽으로 가세요.",
+              "zh-Hant": "下完樓梯後，向左轉前進。",
+              "zh-Hans": "下完楼梯后，向左转前进。"
+            },
+            "distanceText": {
+              "ja": "約3m",
+              "en": "About 3 m",
+              "ko": "약 3m",
+              "zh-Hant": "約3公尺",
+              "zh-Hans": "约3米"
+            },
+            "targetBearing": 270
+          },
+          {
+            "step": 5,
+            "instruction": {
+              "ja": "左に曲がって、まっすぐ進んでください",
+              "en": "Turn left and go straight.",
+              "ko": "왼쪽으로 돌아 직진하세요.",
+              "zh-Hant": "左轉後直走。",
+              "zh-Hans": "左转后直走。"
+            },
+            "distanceText": {
+              "ja": "約7m",
+              "en": "About 7 m",
+              "ko": "약 7m",
+              "zh-Hant": "約7公尺",
+              "zh-Hans": "约7米"
+            },
+            "targetBearing": 180
+          },
+          {
+            "step": 6,
+            "instruction": {
+              "ja": "右手に男子トイレの入口があります",
+              "en": "The men’s toilet entrance is on your right.",
+              "ko": "오른쪽에 남자 화장실 입구가 있어요.",
+              "zh-Hant": "男廁入口在您的右手邊。",
+              "zh-Hans": "男厕入口在您的右手边。"
+            },
+            "distanceText": {
+              "ja": "到着",
+              "en": "Arrive",
+              "ko": "도착",
+              "zh-Hant": "抵達",
+              "zh-Hans": "抵达"
+            },
+            "targetBearing": 270,
+            "isGoal": true
+          }
+        ]
+      },
+      "accessible": {
+        "floor": {
+          "ja": "8階",
+          "en": "8F",
+          "ko": "8층",
+          "zh-Hant": "8樓",
+          "zh-Hans": "8楼"
+        },
+        "destinationName": {
+          "ja": "8階 多目的トイレ",
+          "en": "8F accessible toilet",
+          "ko": "8층 다목적 화장실",
+          "zh-Hant": "8樓 多功能廁所",
+          "zh-Hans": "8楼 多功能厕所"
+        },
+        "steps": [
+          {
+            "step": 1,
+            "instruction": {
+              "ja": "ドアから廊下に出てください",
+              "en": "Go out the door into the hallway.",
+              "ko": "문으로 나가 복도로 가세요.",
+              "zh-Hant": "從門口走到走廊。",
+              "zh-Hans": "从门口走到走廊。"
+            },
+            "distanceText": {
+              "ja": "約7m",
+              "en": "About 7 m",
+              "ko": "약 7m",
+              "zh-Hant": "約7公尺",
+              "zh-Hans": "约7米"
+            },
+            "targetBearing": 0
+          },
+          {
+            "step": 2,
+            "instruction": {
+              "ja": "廊下を左に進んでください",
+              "en": "Go left down the hallway.",
+              "ko": "복도에서 왼쪽으로 가세요.",
+              "zh-Hant": "沿著走廊向左走。",
+              "zh-Hans": "沿着走廊向左走。"
+            },
+            "distanceText": {
+              "ja": "約7m",
+              "en": "About 7 m",
+              "ko": "약 7m",
+              "zh-Hant": "約7公尺",
+              "zh-Hans": "约7米"
+            },
+            "targetBearing": 270
+          },
+          {
+            "step": 3,
+            "kind": "elevator",
+            "instruction": {
+              "ja": "右手のエレベーターで8階へ上がってください",
+              "en": "Take the elevator on your right up to 8F.",
+              "ko": "오른쪽 엘리베이터로 8층까지 올라가세요.",
+              "zh-Hant": "請搭右手邊的電梯上到8樓。",
+              "zh-Hans": "请搭右手边的电梯上到8楼。"
+            },
+            "distanceText": {
+              "ja": "8階へ",
+              "en": "To 8F",
+              "ko": "8층으로",
+              "zh-Hant": "前往8樓",
+              "zh-Hans": "前往8楼"
+            },
+            "targetBearing": 0
+          },
+          {
+            "step": 4,
+            "startFacing": 0,
+            "instruction": {
+              "ja": "エレベーターを出ると、左斜め前に多目的トイレがあります",
+              "en": "Step out of the elevator: the accessible toilet is ahead on your left.",
+              "ko": "엘리베이터에서 나오면 왼쪽 앞에 다목적 화장실이 있어요.",
+              "zh-Hant": "走出電梯後，多功能廁所在左前方。",
+              "zh-Hans": "走出电梯后，多功能厕所在左前方。"
+            },
+            "distanceText": {
+              "ja": "約3m",
+              "en": "About 3 m",
+              "ko": "약 3m",
+              "zh-Hant": "約3公尺",
+              "zh-Hans": "约3米"
+            },
+            "targetBearing": 315,
+            "isGoal": true
+          }
+        ]
+      }
+    }
   },
   "santica_c": {
     "startName": {

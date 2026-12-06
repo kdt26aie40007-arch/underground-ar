@@ -6,6 +6,7 @@
  *   &heading=compass      電子コンパス（絶対方位）を使う。省略時はジャイロ（相対方位）＋QR基準の補正
  *   &debug=1              方位の数値を画面に表示する
  *   &lang=en              言語を指定する（ja / en / ko / zh-Hant / zh-Hans）。省略時は前回の選択、なければスマホの言語設定
+ *   &to=men               使うトイレを指定する（women / men / accessible）。routes.json に "destinations" がある地点だけ
  *   &mode=chair           車いす・ベビーカー向け（段差のないルート）で開く。省略時は前回の選択、なければ「歩いて移動」
  *
  * 音声ガイドはブラウザ標準の読み上げ（Web Speech API）を使う。開始画面のスイッチ、案内中のスピーカーボタンで切り替え。
@@ -132,6 +133,15 @@
     togo: L("あと約{r}m", "about {r} m to go", "약 {r}m 남음", "還有約 {r} 公尺", "还有约 {r} 米"),
     near: L("まもなくです", "Almost there", "거의 다 왔어요", "快到了", "快到了"),
     reachedT: L("予定の距離を歩きました", "Planned distance reached", "예정 거리를 걸었어요", "已走完預定距離", "已走完预定距离"),
+    toilet: L("使うトイレ", "Which toilet?", "이용할 화장실", "使用的廁所", "使用的厕所"),
+    destWomen: L("女性用", "Women’s", "여성용", "女用", "女用"),
+    destMen: L("男性用", "Men’s", "남성용", "男用", "男用"),
+    destMulti: L("多目的", "Accessible", "다목적", "多功能", "多功能"),
+    pickToilet: L("使うトイレを選んでください", "Choose a toilet below", "이용할 화장실을 골라 주세요", "請在下方選擇要使用的廁所", "请在下方选择要使用的厕所"),
+    noteChairDest: L("♿ エレベーターで多目的トイレに案内します", "♿ You’ll be guided by elevator to the accessible toilet", "♿ 엘리베이터로 다목적 화장실까지 안내해요", "♿ 將以電梯引導您前往多功能廁所", "♿ 将以电梯引导您前往多功能厕所"),
+    floorDone: L("次の階に着いた", "I’m on the next floor", "다음 층에 도착했어요", "已到達下一層", "已到达下一层"),
+    badgeStairs: L("次の階に着いたら下のボタンを押してください", "Press the button when you reach the next floor", "다음 층에 도착하면 버튼을 눌러 주세요", "到達下一層後請按按鈕", "到达下一层后请按按钮"),
+    sayFloor: L("{ins}。次の階に着いたら、下のボタンを押してください", "{ins} When you reach the next floor, press the button.", "{ins} 다음 층에 도착하면 버튼을 눌러 주세요.", "{ins}到達下一層後請按按鈕。", "{ins}到达下一层后请按按钮。"),
     auto: L("自動で次へ進む", "Auto-advance", "자동으로 다음 안내", "自動前往下一步", "自动前往下一步"),
     autoSub: L("曲がり角で向きを変えると、次の案内に進みます", "Moves to the next instruction when you turn at a corner", "모퉁이에서 방향을 바꾸면 다음 안내로 넘어가요", "在轉角轉向後，會自動進入下一個指示", "在转角转向后，会自动进入下一个指示"),
     autoDone: L("自動で次に進みました。早すぎたときは「戻る」を押してください", "Moved on automatically. Tap Back if that was too early.", "자동으로 다음 안내로 넘어갔어요. 너무 이르면 ‘이전’을 눌러 주세요.", "已自動進入下一步。若太早，請按「上一步」。", "已自动进入下一步。如果太早，请按“上一步”。"),
@@ -193,6 +203,11 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-title]"), function (el) { el.title = t(el.getAttribute("data-i18n-title")); });
     document.title = route && route.destinationName ? t("docTitle", { dest: txt(route.destinationName) }) : t("appTitle");
+    if (!route && base) {
+      $("startName").textContent = txt(base.startName) || startId;
+      $("destName").textContent = t("pickToilet");
+      renderMode();
+    }
     if (route) {
       $("startName").textContent = txt(route.startName) || startId;
       $("destName").textContent = txt(route.destinationName);
@@ -247,13 +262,13 @@
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (all) {
         allRoutes = all; base = all[startId];
-        if (!base || !Array.isArray(base.steps) || !base.steps.length) {
+        if (!base || !((Array.isArray(base.steps) && base.steps.length) || base.destinations)) {
           fail(t("errNoRoute", { id: startId }));
           return;
         }
         pickRoute();
         applyLang();
-        $("startBtn").disabled = false;
+        $("startBtn").disabled = !route;
       })
       .catch(function () {
         fail(t("errLoad"));
@@ -268,9 +283,35 @@
     try { var s = localStorage.getItem("ar-mode"); if (s === "chair" || s === "walk") return s; } catch (e) {}
     return "walk";
   })();
-  function hasAccessible() { return !!(base && base.accessible && Array.isArray(base.accessible.steps) && base.accessible.steps.length); }
+  // "destinations": { "women": {...}, "men": {...}, "accessible": {...} } — one route per toilet.
+  // An entry without "steps" uses the spot's own steps and destinationName.
+  var DESTS = ["women", "men", "accessible"];
+  var dest = (function () {
+    var q = params.get("to"); if (DESTS.indexOf(q) >= 0) return q;
+    try { var s = localStorage.getItem("ar-dest"); if (DESTS.indexOf(s) >= 0) return s; } catch (e) {}
+    return null;
+  })();
+  function destEntry(k) { var d = base && base.destinations; return d && d[k] ? d[k] : null; }
+  function hasAccessible() {
+    if (base && base.destinations) return !!destEntry("accessible");
+    return !!(base && base.accessible && Array.isArray(base.accessible.steps) && base.accessible.steps.length);
+  }
+  function routeFrom(e) {
+    var own = Array.isArray(e.steps) && e.steps.length;
+    return {
+      startName: base.startName,
+      destinationName: e.destinationName || base.destinationName,
+      initialBearing: typeof e.initialBearing === "number" ? e.initialBearing : base.initialBearing,
+      steps: own ? e.steps : base.steps
+    };
+  }
   function pickRoute() {
     if (!base) return;
+    if (base.destinations) {
+      var k = mode === "chair" ? "accessible" : dest, e = k && destEntry(k);
+      route = e ? routeFrom(e) : null;
+      return;
+    }
     if (mode === "chair" && hasAccessible()) {
       var a = base.accessible;
       route = {
@@ -286,18 +327,37 @@
   function renderMode() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === mode)); });
     var note = $("routeNote"), chair = mode === "chair";
+    // toilet choice
+    var dests = !!(base && base.destinations);
+    $("destBox").hidden = !dests;
+    if (dests) {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-dest]"), function (b) {
+        var k = b.getAttribute("data-dest"), e = destEntry(k);
+        b.hidden = !e;
+        b.setAttribute("aria-pressed", String(chair ? k === "accessible" : k === dest));
+        b.disabled = chair && k !== "accessible";
+        b.querySelector(".dest-floor").textContent = e ? txt(e.floor) : "";
+      });
+    }
     note.hidden = !chair || !base;
     if (chair && base) {
-      var k = hasAccessible() ? "noteElev" : base.stepFree ? "noteStepFree" : "noteNone";
+      var k = dests ? (hasAccessible() ? "noteChairDest" : "noteNone") : hasAccessible() ? "noteElev" : base.stepFree ? "noteStepFree" : "noteNone";
       note.textContent = t(k); note.className = "route-note" + (k === "noteNone" ? " warn-note" : "");
     }
     $("chairChip").hidden = !(chair && (hasAccessible() || (base && base.stepFree)));
   }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dest]"), function (b) {
+    b.addEventListener("click", function () {
+      dest = b.getAttribute("data-dest");
+      try { localStorage.setItem("ar-dest", dest); } catch (e) {}
+      pickRoute(); applyLang(); $("startBtn").disabled = !route;
+    });
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) {
     b.addEventListener("click", function () {
       mode = b.getAttribute("data-mode");
       try { localStorage.setItem("ar-mode", mode); } catch (e) {}
-      pickRoute(); applyLang();
+      pickRoute(); applyLang(); $("startBtn").disabled = !route;
     });
   });
 
@@ -428,6 +488,7 @@
   function stepSpeech(s) {
     var ins = txt(s.instruction), dist = txt(s.distanceText);
     if (s.kind === "elevator") return t("sayRide", { ins: ins });
+    if (s.kind === "stairs") return t("sayFloor", { ins: ins });
     if (!dist || s.isGoal || s.kind) return ins;
     return t("sayStep", { ins: ins, dist: dist });
   }
@@ -691,9 +752,10 @@
     var kind = s.kind === "elevator" || s.kind === "stairs" ? s.kind : "";
     $("kindTag").hidden = !kind; $("kindTag").className = "kind-tag " + kind;
     $("kindTag").textContent = kind === "elevator" ? t("tagElev") : kind === "stairs" ? t("tagStairs") : "";
-    $("screenNav").classList.toggle("riding", kind === "elevator");
+    $("screenNav").classList.toggle("riding", !!kind);
     $("ride").hidden = kind !== "elevator";
     if (kind === "elevator" && !goal) $("nextBtn").textContent = t("elevDone");
+    if (kind === "stairs" && !goal) $("nextBtn").textContent = t("floorDone");
     $("screenNav").classList.toggle("goal", goal);
     document.documentElement.style.setProperty("--arrow-top", goal ? "#2FB36B" : "#FF7A3D");
     document.documentElement.style.setProperty("--arrow-side", goal ? "#156B3C" : "#A83F12");
@@ -703,7 +765,12 @@
   function goNext(byAuto) {
     var s = route.steps[stepIdx];
     if (s.isGoal || stepIdx === route.steps.length - 1) { arrive(); return; }
-    stepIdx++; renderStep(true);
+    stepIdx++;
+    // After stairs or an elevator: "startFacing" says which way the person faces now (on getting off),
+    // so the direction is lined up again from here.
+    var ns = route.steps[stepIdx];
+    if (typeof ns.startFacing === "number" && rawHeading != null && !simMode) { offset = norm(ns.startFacing - rawHeading); calibrated = true; }
+    renderStep(true);
     signal("step"); announceStep(true, SOUND_MS.step);
     if (byAuto) toast(t("autoDone"));
   }
@@ -744,9 +811,10 @@
   function loop() {
     if (!running) return;
     var s = route.steps[stepIdx], h = heading(), badge = $("badge"), goal = !!s.isGoal || stepIdx === route.steps.length - 1;
-    if (s.kind === "elevator") {
-      // In the elevator the direction doesn't matter: no arrow, no direction warnings.
-      badge.className = "badge riding"; badge.textContent = t("badgeRide");
+    if (s.kind === "elevator" || s.kind === "stairs") {
+      // In the elevator or on the stairs (which turn back on themselves) the direction doesn't matter:
+      // no arrow, no direction warnings, until the button is pressed on the next floor.
+      badge.className = "badge riding"; badge.textContent = t(s.kind === "stairs" ? "badgeStairs" : "badgeRide");
       cue.state = ""; cue.offSince = 0;
     } else if (h == null) {
       badge.className = "badge"; badge.textContent = t("reading");
@@ -762,7 +830,7 @@
       if (autoCheck(s, h)) { rafId = requestAnimationFrame(loop); return; }
       if (debug) $("debug").textContent = "mode " + (simMode ? "sim" : headingMode) + "\nraw  " + rawHeading.toFixed(0) + "°\noff  " + offset.toFixed(0) + "°\nhead " + h.toFixed(0) + "°\ntgt  " + (s.targetBearing || 0) + "°\nrel  " + rel.toFixed(0) + "°\nstep " + ped.steps + " (" + ped.events + " ev)\nbob  " + ped.sm.toFixed(2) + "\nauto " + auto.info;
     }
-    $("tiltHint").hidden = tiltOk || simMode || s.kind === "elevator";
+    $("tiltHint").hidden = tiltOk || simMode || !!s.kind;
     updateWalk();
     rafId = requestAnimationFrame(loop);
   }

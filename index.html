@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#11161d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>地下街トイレ案内</title>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -39,6 +39,14 @@
         </button>
       </div>
       <p class="route-note" id="routeNote" hidden></p>
+      <div class="dest-box" id="destBox" hidden>
+        <p class="mode-title" id="destTitle" data-i18n="toilet">使うトイレ</p>
+        <div class="mode dest3" role="group" aria-labelledby="destTitle">
+          <button type="button" data-dest="women" aria-pressed="false"><span data-i18n="destWomen">女性用</span><small class="dest-floor"></small></button>
+          <button type="button" data-dest="men" aria-pressed="false"><span data-i18n="destMen">男性用</span><small class="dest-floor"></small></button>
+          <button type="button" data-dest="accessible" aria-pressed="false"><span data-i18n="destMulti">多目的</span><small class="dest-floor"></small></button>
+        </div>
+      </div>
     </div>
 
     <ol class="howto">
@@ -193,6 +201,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="rotate-notice" data-i18n="rotate">スマホを縦向きにしてください</div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

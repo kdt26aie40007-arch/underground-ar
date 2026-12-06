@@ -219,3 +219,13 @@ body.nav-on .toast { bottom: auto; top: 46%; }
 @keyframes ride { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 10px)); } }
 .badge.riding { background: #5b9bff; color: #06142c; border-color: transparent; white-space: normal; text-align: center; width: max-content; max-width: 88vw; }
 @media (prefers-reduced-motion: reduce) { .ride { animation: none; } }
+
+/* Which toilet */
+.dest-box { display: grid; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mode.dest3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mode.dest3 button { min-height: 58px; flex-direction: column; gap: 2px; text-align: center; padding: 6px 4px; }
+.mode.dest3 button[hidden] { display: none; }
+.mode.dest3 button[data-dest="accessible"][aria-pressed="true"] { border-color: #5b9bff; background: rgba(91,155,255,.18); }
+.mode.dest3 button:disabled { opacity: .35; }
+.dest-floor { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.mode.dest3 button[aria-pressed="true"] .dest-floor { color: var(--text); }
