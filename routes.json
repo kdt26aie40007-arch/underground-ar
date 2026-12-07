@@ -324,29 +324,11 @@
             "step": 4,
             "startFacing": 0,
             "instruction": {
-              "ja": "階段を下りきったら、左を向いて進んでください",
-              "en": "At the bottom of the stairs, turn left and go.",
-              "ko": "계단을 다 내려가면 왼쪽으로 가세요.",
-              "zh-Hant": "下完樓梯後，向左轉前進。",
-              "zh-Hans": "下完楼梯后，向左转前进。"
-            },
-            "distanceText": {
-              "ja": "約3m",
-              "en": "About 3 m",
-              "ko": "약 3m",
-              "zh-Hant": "約3公尺",
-              "zh-Hans": "约3米"
-            },
-            "targetBearing": 270
-          },
-          {
-            "step": 5,
-            "instruction": {
-              "ja": "左に曲がって、まっすぐ進んでください",
-              "en": "Turn left and go straight.",
-              "ko": "왼쪽으로 돌아 직진하세요.",
-              "zh-Hant": "左轉後直走。",
-              "zh-Hans": "左转后直走。"
+              "ja": "階段を出て、まっすぐ進んでください",
+              "en": "Leave the stairs and go straight.",
+              "ko": "계단에서 나와 직진하세요.",
+              "zh-Hant": "走出樓梯後直走。",
+              "zh-Hans": "走出楼梯后直走。"
             },
             "distanceText": {
               "ja": "約7m",
@@ -355,7 +337,25 @@
               "zh-Hant": "約7公尺",
               "zh-Hans": "约7米"
             },
-            "targetBearing": 180
+            "targetBearing": 0
+          },
+          {
+            "step": 5,
+            "instruction": {
+              "ja": "左に曲がって、通路をまっすぐ進んでください",
+              "en": "Turn left and go straight down the passage.",
+              "ko": "왼쪽으로 돌아 통로를 따라 직진하세요.",
+              "zh-Hant": "左轉後沿著通道直走。",
+              "zh-Hans": "左转后沿着通道直走。"
+            },
+            "distanceText": {
+              "ja": "約7m",
+              "en": "About 7 m",
+              "ko": "약 7m",
+              "zh-Hant": "約7公尺",
+              "zh-Hans": "约7米"
+            },
+            "targetBearing": 270
           },
           {
             "step": 6,
@@ -373,7 +373,7 @@
               "zh-Hant": "抵達",
               "zh-Hans": "抵达"
             },
-            "targetBearing": 270,
+            "targetBearing": 0,
             "isGoal": true
           }
         ]
